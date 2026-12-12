@@ -31,7 +31,7 @@ season,manager,element_id,player,event_in,event_out
 2026/27,David,534,Trai Hume,1,4
 2026/27,David,552,Brian Brobbey,1,12
 2026/27,David,556,Mamadou Sangaré,2,7
-2026/27,David,464,Yoane Wissa,3,
+2026/27,David,464,Yoane Wissa,3,15
 2026/27,David,469,Neco Williams,4,10
 2026/27,David,553,Wilson Isidor,4,7
 2026/27,David,112,Jan Paul van Hecke,6,
@@ -50,6 +50,7 @@ season,manager,element_id,player,event_in,event_out
 2026/27,David,95,Dango Ouattara,13,
 2026/27,David,372,Alexis Mac Allister,13,
 2026/27,David,173,Bobby Thomas,14,
+2026/27,David,223,Jean-Philippe Mateta,15,
 2026/27,Henrik,84,Nathan Collins,1,4
 2026/27,Henrik,200,Maxence Lacroix,1,11
 2026/27,Henrik,208,Ismaïla Sarr,1,3
@@ -97,10 +98,11 @@ season,manager,element_id,player,event_in,event_out
 2026/27,Henrik R,580,Ronald Araujo,1,2
 2026/27,Henrik R,115,Maxim De Cuyper,2,
 2026/27,Henrik R,389,Matheus Nunes,3,12
-2026/27,Henrik R,454,Anthony Elanga,3,
+2026/27,Henrik R,454,Anthony Elanga,3,15
 2026/27,Henrik R,580,Ronald Araujo,4,
 2026/27,Henrik R,526,Dominic Solanke-Mitchell,6,
 2026/27,Henrik R,233,Vitalii Mykolenko,12,
+2026/27,Henrik R,429,Marcus Rashford,15,
 2026/27,Kriss,1,David Raya Martín,1,
 2026/27,Kriss,8,Riccardo Calafiori,1,
 2026/27,Kriss,15,Martin Ødegaard,1,
@@ -164,11 +166,13 @@ season,manager,element_id,player,event_in,event_out
 2026/27,Morten,151,Josh Acheampong,10,14
 2026/27,Morten,455,Sandro Tonali,11,13
 2026/27,Morten,418,Harry Maguire,12,13
-2026/27,Morten,268,Josh King,13,
+2026/27,Morten,268,Josh King,13,15
 2026/27,Morten,460,Joe Willock,13,
 2026/27,Morten,583,Pep Chavarría,13,
-2026/27,Morten,113,Ferdi Kadıoğlu,14,
+2026/27,Morten,113,Ferdi Kadıoğlu,14,15
 2026/27,Morten,427,Bryan Mbeumo,14,
+2026/27,Morten,86,Keane Lewis-Potter,15,
+2026/27,Morten,469,Neco Williams,15,
 2026/27,Seb,4,Gabriel dos Santos Magalhães,1,
 2026/27,Seb,79,Francisco Evanilson de Lima Barbosa,1,
 2026/27,Seb,140,Robert Lynch Sánchez,1,3
