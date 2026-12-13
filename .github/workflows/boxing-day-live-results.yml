@@ -1,0 +1,54 @@
+name: Boxing Day live results
+
+on:
+  schedule:
+    # every 10 minutes from the first kickoff (12:30 UK) through the last match
+    # of the round, which can spill into Dec 27 - off the top of the hour, since
+    # GitHub delays scheduled runs most at :00
+    - cron: "7-59/10 12-23 26,27 12 *"
+    # two final passes the next morning, once FPL has confirmed bonus points
+    - cron: "17 6,10 28 12 *"
+  workflow_dispatch:          # manual runs from the Actions tab, e.g. to refresh right now
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    working-directory: boxing-day
+
+# one run at a time; a newer pending run replaces an older one, which is fine -
+# every run recomputes everything from scratch
+concurrency:
+  group: boxing-day-live-results
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch live scores, stats and FPL points
+        run: python scripts/fetch_match_results.py
+
+      - name: Commit and push if changed
+        run: |
+          # live.json and player-points.csv's season block are new the first time - stage, then check
+          git add data/results.csv data/matches.csv data/player-points.csv
+          [ -f data/live.json ] && git add data/live.json
+          if git diff --cached --quiet; then
+            echo "No changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "Boxing Day live results: $(date -u +%Y-%m-%dT%H:%MZ)"
+          # Several workflows (and the Pi's cron) push to this repo - rebase onto
+          # whatever landed meanwhile instead of failing on a non-fast-forward.
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 10; done
+          exit 1

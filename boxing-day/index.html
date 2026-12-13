@@ -64,6 +64,8 @@
   .tag.number{color:var(--gold);border-color:rgba(255,201,77,.35)}
   .tag.squad{color:var(--magenta);border-color:rgba(255,46,126,.35)}
   .pts{font-size:11px;font-weight:800;margin-left:5px}
+  .tag.live{color:#ff6b6b;border-color:rgba(255,107,107,.45);margin-left:5px}
+  td.res{font-weight:700;color:var(--gold)}
   .pts.win{color:var(--mint)}
   .pts.zero{color:var(--muted)}
 
@@ -135,7 +137,7 @@ function parseCSV(txt){
   });
 }
 async function loadCSV(path){
-  const res=await fetch(path);
+  const res=await fetch(path,{cache:"no-cache"});
   if(!res.ok)throw new Error(`Failed to load ${path} (HTTP ${res.status})`);
   return parseCSV(await res.text());
 }
@@ -144,8 +146,12 @@ async function loadCSVSoft(path){
   catch(err){console.warn(`${path} not available yet:`,err.message);return[];}
 }
 async function loadTextSoft(path){
-  try{const res=await fetch(path);if(!res.ok)throw new Error(`HTTP ${res.status}`);return(await res.text()).trim();}
+  try{const res=await fetch(path,{cache:"no-cache"});if(!res.ok)throw new Error(`HTTP ${res.status}`);return(await res.text()).trim();}
   catch(err){console.warn(`${path} not available yet:`,err.message);return"";}
+}
+async function loadJSONSoft(path){
+  try{const res=await fetch(path,{cache:"no-cache"});if(!res.ok)throw new Error(`HTTP ${res.status}`);return await res.json();}
+  catch(err){console.warn(`${path} not available yet:`,err.message);return null;}
 }
 const TYPE_LABEL={match_score:"score",number:"number",team_pick:"team",match_pick:"match",player_pick:"player",fpl_squad:"squad"};
 const GH_REPO="Scorelax/fpl-draft-stats";
@@ -165,10 +171,11 @@ function scoreMatch(pred,actual){
     document.querySelector("main").innerHTML=`<div class="rec" style="margin:60px 0"><div class="cap">Couldn't load data</div><div class="det">${err.message}<br><br>If you opened this file directly from disk, run a local server instead — e.g. <code>python -m http.server</code> — then open the printed http://localhost address.</div></div>`;
     return;
   }
-  const [matches,players,submissions,results,playerPoints,currentSeason]=await Promise.all([
+  const [matches,players,submissions,results,playerPoints,currentSeason,live]=await Promise.all([
     loadCSVSoft("data/matches.csv"),loadCSVSoft("data/eligible-players.csv"),
     loadCSVSoft("data/submissions.csv"),loadCSVSoft("data/results.csv"),
     loadCSVSoft("data/player-points.csv"),loadTextSoft("data/current-season.txt"),
+    loadJSONSoft("data/live.json"),
   ]);
 
   const currentMatches=matches.filter(m=>m.season===currentSeason);
@@ -194,9 +201,18 @@ function scoreMatch(pred,actual){
     const matchLabel=id=>{const m=seasonMatches.find(x=>x.match_id===id);return m?`${m.home_abbr} vs ${m.away_abbr}`:id;};
     const playerLabel=id=>{const p=seasonPlayers.find(x=>x.element_id===id);return p?`${p.name} (${p.team})`:id;};
 
+    const seasonLive=(live&&live.season===season)?live:null;
+    const matchStatus=id=>{
+      const st=seasonLive&&seasonLive.matches[id];
+      if(!st)return"";
+      if(st.status==="L")return` <span class="tag live">live ${(st.clock||"").replace(/'00$/,"'")}</span>`;
+      if(st.status==="C")return` <span class="tag">FT</span>`;
+      return"";
+    };
     const kamperLines=seasonMatches.map(m=>{
       const actual=resultRow("kamper",m.match_id);
-      return{label:`${m.home_abbr} vs ${m.away_abbr}`,cell:n=>{
+      return{label:`${m.home_abbr} vs ${m.away_abbr}`,
+        result:actual&&actual.answer?actual.answer+matchStatus(m.match_id):"",cell:n=>{
         const sub=find(byPlayer[n],"kamper",m.match_id);
         if(!sub)return{text:"–",pts:null};
         const pts=(actual&&actual.answer)?scoreMatch(sub.answer,actual.answer):null;
@@ -208,7 +224,9 @@ function scoreMatch(pred,actual){
     const catLines=otherCats.map(c=>{
       const actual=resultRow(c.id);
       const pts=+c.points;
-      return{label:c.label_en,cell:n=>{
+      const answers=actual&&actual.answer?actual.answer.split("|"):[];
+      const fmt=a=>c.type==="match_pick"?matchLabel(a):c.type==="player_pick"?playerLabel(a):a;
+      return{label:c.label_en,result:answers.map(fmt).join(" / "),cell:n=>{
         const sub=find(byPlayer[n],c.id);
         if(!sub)return{text:"–",pts:null};
         let text=sub.answer;
@@ -217,7 +235,7 @@ function scoreMatch(pred,actual){
         if(sub.override_points!==undefined&&sub.override_points!==""){
           return{text,pts:+sub.override_points};
         }
-        const scored=(actual&&actual.answer)?(sub.answer===actual.answer?pts:0):null;
+        const scored=answers.length?(answers.includes(sub.answer)?pts:0):null;
         return{text,pts:scored};
       }};
     });
@@ -240,7 +258,7 @@ function scoreMatch(pred,actual){
     const maxFpl=knownFpl.length?Math.max(...knownFpl):null;
     const fplCat=categories.find(c=>c.id==="fpl_score");
     const fplPts=fplCat?+fplCat.points:0;
-    const fplLine={label:"FPL score (own squad)",cell:n=>{
+    const fplLine={label:"FPL score (own squad)",result:maxFpl!==null?`${maxFpl}pts (best)`:"",cell:n=>{
       const sub=find(byPlayer[n],"fpl_score");
       if(!sub)return{text:"–",pts:null};
       const total=fplTotals[n];
@@ -252,11 +270,11 @@ function scoreMatch(pred,actual){
     const totals={};
     names.forEach(n=>{totals[n]=allLines.reduce((s,l)=>{const c=l.cell(n);return s+(c.pts||0);},0);});
 
-    return{season,seasonSubs,seasonResults,seasonPlayers,byPlayer,names,allLines,totals};
+    return{season,seasonSubs,seasonResults,seasonPlayers,byPlayer,names,allLines,totals,seasonLive};
   }
 
   function renderSeasonHTML(scoring){
-    const{names,allLines,totals,seasonResults,seasonSubs,seasonPlayers,byPlayer}=scoring;
+    const{names,allLines,totals,seasonResults,seasonSubs,seasonPlayers,byPlayer,seasonLive}=scoring;
     if(!seasonSubs.length){
       return `<div class="rec"><div class="cap">No forms submitted yet</div></div>`;
     }
@@ -279,7 +297,7 @@ function scoreMatch(pred,actual){
         const badge=c.pts===null?"":` <span class="pts ${c.pts>0?'win':'zero'}">${c.pts>0?'+':''}${c.pts}</span>`;
         return `<td>${c.text}${badge}</td>`;
       }).join("");
-      return `<tr><td>${l.label}</td>${cells}</tr>`;
+      return `<tr><td>${l.label}</td><td class="res">${l.result||"–"}</td>${cells}</tr>`;
     }).join("");
 
     const squadBlocks=names.map(n=>{
@@ -296,12 +314,20 @@ function scoreMatch(pred,actual){
         <div class="det">GK: ${line("GKP")}<br>DEF: ${line("DEF")}<br>MID: ${line("MID")}<br>FWD: ${line("FWD")}</div></div>`;
     }).join("");
 
+    let liveHTML="";
+    if(seasonLive&&seasonResults.length){
+      const upd=new Date(seasonLive.updated_at).toLocaleString("en-GB",{weekday:"short",hour:"2-digit",minute:"2-digit"});
+      const done=seasonLive.matches_finished===seasonLive.matches_total;
+      liveHTML=`<div class="rec"><div class="cap">${done?"All matches finished":`Live · provisional`}</div>
+        <div class="det">${seasonLive.matches_finished} of ${seasonLive.matches_total} matches finished · results last updated ${upd}${done?"":" · refresh the page for the latest"}. FPL points include bonus once FPL confirms it, usually an hour or so after each match.</div></div>`;
+    }
     return `
+      ${liveHTML}
       ${standingsHTML}
       <div class="subhead" style="margin-top:${standingsHTML?'28px':'0'}">Predictions &amp; bets</div>
       <div class="det" style="color:var(--muted);margin-bottom:14px">Points shown once results are recorded; "–" means no submission.</div>
       <div class="tablewrap"><table>
-        <thead><tr><th>Category</th>${names.map(n=>`<th>${n}</th>`).join("")}</tr></thead>
+        <thead><tr><th>Category</th><th>Result</th>${names.map(n=>`<th>${n}</th>`).join("")}</tr></thead>
         <tbody>${breakdownRows}</tbody>
       </table></div>
 

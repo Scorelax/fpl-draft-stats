@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Close out the just-finished Boxing Day cycle so next year starts clean.
 
-Run once a year, 09:00 UTC on December 27th - the morning after, giving
-the day's matches/results a chance to actually finish. All the real data
+Run once a year, 12:00 UTC on December 28th - after the round's last match
+(it can spill into Dec 27) and the live-results job's final passes. All the real data
 (matches.csv, eligible-players.csv, submissions.csv, results.csv,
 player-points.csv) already accumulates forever, keyed by season - this
 script never touches any of it. Its only job is clearing

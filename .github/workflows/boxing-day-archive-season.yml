@@ -2,7 +2,7 @@ name: Archive the Boxing Day season
 
 on:
   schedule:
-    - cron: "0 9 27 12 *"   # 09:00 UTC on Dec 27 every year - the morning after
+    - cron: "0 12 28 12 *"  # 12:00 UTC on Dec 28 - the round can spill into Dec 27, and the live-results job makes its final passes that morning
   workflow_dispatch:          # manual runs from the Actions tab, e.g. for testing
 
 permissions:

@@ -13,24 +13,26 @@ data/
   eligible-players.csv     every season's eligible-player pool, accumulating - same
   categories.csv           the bet categories, their point values, and how each is answered (static)
   submissions.csv          everyone's answers ever, one row per answer, accumulating
-  results.csv              the actual correct answers, one row per category per season - `straffer`
-                            is fetched by fetch_match_results.py once a season's matches finish,
-                            everything else still filled in manually for now (see Status)
+  results.csv              the actual correct answers, one row per category per season - filled in
+                            live by fetch_match_results.py (all but var_omgjoringer, which is manual)
   player-points.csv        actual FPL points each eligible player earned, per season - only needed
-                            to score fpl_score; same manual-for-now caveat
+                            to score fpl_score; also filled in live by fetch_match_results.py
+  live.json                written by fetch_match_results.py: each match's status/clock, how many
+                            have finished, and when results were last updated - the site's live banner
   current-season.txt       empty, or the one season currently open for submissions - see below
 scripts/
   fetch_boxing_day.py           the Dec-25 job - see below
   generate_submission_form.py   builds the year's GitHub Issue Form from that data
   process_submission.py         parses + validates + records a submission issue
-  fetch_match_results.py        computes `straffer` (penalties awarded) from finished matches - see below
-  archive_season.py             the Dec-27 job - see below
+  fetch_match_results.py        fills in results/player points live, every 10 min on the day - see below
+  archive_season.py             the Dec-28 job - see below
 ../.github/   (the repo root's - GitHub only reads these from there)
   ISSUE_TEMPLATE/boxing-day-submission.yml   generated, not hand-edited - see below
   workflows/
     boxing-day-fetch-boxing-day.yml       runs fetch_boxing_day.py, 06:00 UTC Dec 25
     boxing-day-process-submission.yml     runs on every submission issue open/edit
-    boxing-day-archive-season.yml         runs archive_season.py, 09:00 UTC Dec 27
+    boxing-day-live-results.yml           runs fetch_match_results.py every 10 min Dec 26-27, twice Dec 28
+    boxing-day-archive-season.yml         runs archive_season.py, 12:00 UTC Dec 28
 ```
 
 ## The yearly cycle
@@ -38,8 +40,8 @@ scripts/
 Every data file that matters long-term (`matches.csv`, `eligible-players.csv`, `submissions.csv`, `results.csv`, `player-points.csv`) accumulates forever, keyed by a `season` column like `2026/27` - nothing is ever deleted. The only thing that resets each year is **`data/current-season.txt`**, a single line naming whichever season is currently open for submissions (or empty, between cycles):
 
 1. **Dec 25, 06:00 UTC - `fetch_boxing_day.py`** fetches the year's confirmed fixtures/eligible players, writes them into the accumulating CSVs (replacing only that season's own rows, so prior seasons are untouched), regenerates the submission form, and sets `current-season.txt` to the new season string.
-2. Boxing Day happens. Rules/Overview/Edit form all filter to whatever's in `current-season.txt`, so they naturally show only this year's stuff.
-3. **Dec 27, 09:00 UTC - `archive_season.py`** clears `current-season.txt` back to empty. That's its *entire* job - it doesn't touch any other file. But since Rules/Overview/Edit form all derive their "this year" view from that one file, clearing it is enough to instantly reset all three to their pristine pre-season states (the exact same "not open yet" messages shown before step 1 ever ran) - ready for next year, with zero risk of the historical data underneath ever being touched.
+2. Boxing Day happens. Rules/Overview/Edit form all filter to whatever's in `current-season.txt`, so they naturally show only this year's stuff. **Every 10 minutes from 12:07 UTC on Dec 26 through Dec 27 - `fetch_match_results.py`** (see "Live results" below) recomputes every result from the live APIs, so Overview's standings update during the matches; two more passes on the morning of Dec 28 pick up FPL's confirmed bonus points.
+3. **Dec 28, 12:00 UTC - `archive_season.py`** (moved from Dec 27, since the round can spill into the 27th - in 2026 three of the ten matches are on Sunday the 27th) clears `current-season.txt` back to empty. That's its *entire* job - it doesn't touch any other file. But since Rules/Overview/Edit form all derive their "this year" view from that one file, clearing it is enough to instantly reset all three to their pristine pre-season states (the exact same "not open yet" messages shown before step 1 ever ran) - ready for next year, with zero risk of the historical data underneath ever being touched.
 4. The season that just closed automatically gets its own **History** tab, because "past seasons" is computed as *every season present in the data other than whatever's in `current-season.txt`* - there's no separate archiving step that copies data anywhere.
 
 Both jobs are also runnable manually from the Actions tab (`workflow_dispatch`), and `fetch_boxing_day.py` takes an optional `year` override for testing against a year other than "now".
@@ -151,11 +153,11 @@ Cross-referencing the two APIs' clubs (fixtures vs. FPL's player list) is done b
 
 ## Status
 
-This repo is scaffolding, set up ahead of the 2026-12-26 event while the plan is fresh. Built and verified end-to-end: fixture/eligible-player fetching with correct multi-season accumulation (tested by fetching two different years back to back and confirming both coexist and re-fetching one is idempotent), the generated submission form (correctly scoped to only the current season once multiple seasons' data exists), the parse-validate-record pipeline (tested against real player data with both a passing and a rule-breaking squad, plus the fix-and-resubmit loop), deadline enforcement, the Dec-25/Dec-27 open/close cycle, and the full site including Overview's merged live-scoring and the All-time/History tabs (verified in Node against hand-checked single- and multi-season scenarios).
+This repo is scaffolding, set up ahead of the 2026-12-26 event while the plan is fresh. Built and verified end-to-end: fixture/eligible-player fetching with correct multi-season accumulation (tested by fetching two different years back to back and confirming both coexist and re-fetching one is idempotent), the generated submission form (correctly scoped to only the current season once multiple seasons' data exists), the parse-validate-record pipeline (tested against real player data with both a passing and a rule-breaking squad, plus the fix-and-resubmit loop), deadline enforcement, the Dec-25/Dec-28 open/close cycle, and the full site including Overview's merged live-scoring and the All-time/History tabs (verified in Node against hand-checked single- and multi-season scenarios).
 
 Not built yet:
 
-1. **Automated `results.csv` / `player-points.csv` filling, beyond `straffer`.** `scripts/fetch_match_results.py` now fetches `straffer` (penalties awarded) from finished matches - see "Live match data" below for how that was confirmed. Everything else in `results.csv` is still hand-edited after Boxing Day, and `player-points.csv` entirely so. The remaining `number`/`team_pick`/`match_pick` categories that only need match events or Opta match-stats (`gule_kort`, `rode_kort`, `lag_flest_gule`, `kamp_flest_kort`, `lag_flest_scoringer`, `kamp_flest_scoringer`, `clean_sheets`, `totalt_mal`, `kamp_flest_skudd`, `kamp_flest_pasninger`, `hoyeste_ballbesittelse`) could extend the same script the same way; `spiller_mest_fpl`, `keeper_flest_saves`, and `fpl_score` need FPL points data instead (the sibling `fpl-draft-stats` project's `update_player_gameweeks.py` is a proven pattern for that, just against the classic FPL API instead of the draft one). `var_omgjoringer` has no automatable source at all - see "Live match data".
+1. **`var_omgjoringer`** has no automatable source (see "Live match data") - fill it into `results.csv` by hand after the day. Everything else is automated; see "Live results".
 2. **Historical data for seasons before `2022/23`** - the group's Google Sheet doesn't track anything earlier than that.
 
 ### `2025/26` import
@@ -197,6 +199,18 @@ All 4 final totals (Kriss 23, Seb 11, Simon 15, Morten 6) were recomputed from s
 Since it's unofficial, it could change or get blocked without warning; low risk for one day a year, but worth knowing.
 
 FPL's own API (`draft.premierleague.com/api/bootstrap-static`, same one used by the sibling `fpl-draft-stats` project) covers the FPL-specific bets: player/keeper points and saves, and the squad bet's live scoring.
+
+## Live results
+
+`scripts/fetch_match_results.py` fills in `results.csv` (every category except `var_omgjoringer`), `player-points.csv`, the scores in `matches.csv`, and `live.json`. Each run recomputes everything from scratch for the season in `current-season.txt` and overwrites the rows it owns, so a provisional mid-match value is simply replaced by the next run's. Only matches that have kicked off count; before the first kickoff it changes nothing. `.github/workflows/boxing-day-live-results.yml` runs it every 10 minutes on the day; run it from the Actions tab to refresh on demand. GitHub's scheduled runs can be late on quiet repos - if that ever matters, the Pi (which already has a deploy key for this repo) could run the same script from cron instead.
+
+Definitions, all verified against the hand-recorded `2025/26` results (all 19 recorded values reproduced exactly):
+- **Cards** come from Opta's per-team match stats (`total_yel_card`, `total_red_card`), which count **players only** - the events feed also carries cards shown to managers/staff (no `personId`), and those don't count; that's also how `2025/26` was recorded (27, where the events feed says 29). A second yellow counts as a red, not as a second yellow (Opta's convention; checked against every 2026/27 match with a red card between mid-October and mid-December: all 17 reds agree with the events feed).
+- **Penalties** = `P` + `MP` events (scored + missed), as before. **Clean sheets** = teams that conceded 0. **Shots/passes** = both teams combined. **Possession** = highest single-team %, rounded down.
+- **FPL**: per-player `total_points` and `saves` from the draft API's `/event/<gw>/live` for the gameweek holding the Boxing Day fixtures (found automatically; GW17 in 2026/27). Checked against `fpl-draft-stats`' own `player-gameweeks.csv` for GW14: 88/88 players identical. Bonus points arrive once FPL confirms them, hence the Dec 28 passes. Only works for the draft API's current season, so re-running an old season skips the FPL categories.
+- **Ties**: every tied answer is written joined by `|` (e.g. `Fulham|Bournemouth`), and the site counts any of them as correct.
+
+`DRY_RUN=1` prints the results without writing; `BOXING_DAY_YEAR=2025` targets another season.
 
 ## Running locally
 
