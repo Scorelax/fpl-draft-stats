@@ -63,27 +63,6 @@ body:
     validations:
       required: true
   - type: input
-    id: kamper_129084
-    attributes:
-      label: "COV vs CHE — predicted score [[kamper:129084]]"
-      placeholder: "e.g. 2-1"
-    validations:
-      required: true
-  - type: input
-    id: kamper_129090
-    attributes:
-      label: "MUN vs NFO — predicted score [[kamper:129090]]"
-      placeholder: "e.g. 2-1"
-    validations:
-      required: true
-  - type: input
-    id: kamper_129085
-    attributes:
-      label: "CRY vs ARS — predicted score [[kamper:129085]]"
-      placeholder: "e.g. 2-1"
-    validations:
-      required: true
-  - type: input
     id: cat_gule_kort
     attributes:
       label: "Correct number of yellow cards [[cat:gule_kort]]"
@@ -109,14 +88,10 @@ body:
     attributes:
       label: "Team with most yellow cards [[cat:lag_flest_gule]]"
       options:
-        - "Arsenal"
         - "Aston Villa"
         - "Bournemouth"
         - "Brentford"
         - "Brighton & Hove Albion"
-        - "Chelsea"
-        - "Coventry City"
-        - "Crystal Palace"
         - "Everton"
         - "Fulham"
         - "Hull City"
@@ -124,9 +99,7 @@ body:
         - "Leeds United"
         - "Liverpool"
         - "Manchester City"
-        - "Manchester United"
         - "Newcastle United"
-        - "Nottingham Forest"
         - "Sunderland"
         - "Tottenham Hotspur"
     validations:
@@ -143,9 +116,6 @@ body:
         - "TOT vs BOU"
         - "HUL vs LIV"
         - "NEW vs MCI"
-        - "COV vs CHE"
-        - "MUN vs NFO"
-        - "CRY vs ARS"
     validations:
       required: true
   - type: dropdown
@@ -153,14 +123,10 @@ body:
     attributes:
       label: "Team with most goals scored [[cat:lag_flest_scoringer]]"
       options:
-        - "Arsenal"
         - "Aston Villa"
         - "Bournemouth"
         - "Brentford"
         - "Brighton & Hove Albion"
-        - "Chelsea"
-        - "Coventry City"
-        - "Crystal Palace"
         - "Everton"
         - "Fulham"
         - "Hull City"
@@ -168,9 +134,7 @@ body:
         - "Leeds United"
         - "Liverpool"
         - "Manchester City"
-        - "Manchester United"
         - "Newcastle United"
-        - "Nottingham Forest"
         - "Sunderland"
         - "Tottenham Hotspur"
     validations:
@@ -187,9 +151,6 @@ body:
         - "TOT vs BOU"
         - "HUL vs LIV"
         - "NEW vs MCI"
-        - "COV vs CHE"
-        - "MUN vs NFO"
-        - "CRY vs ARS"
     validations:
       required: true
   - type: input
@@ -232,9 +193,6 @@ body:
         - "TOT vs BOU"
         - "HUL vs LIV"
         - "NEW vs MCI"
-        - "COV vs CHE"
-        - "MUN vs NFO"
-        - "CRY vs ARS"
     validations:
       required: true
   - type: dropdown
@@ -249,9 +207,6 @@ body:
         - "TOT vs BOU"
         - "HUL vs LIV"
         - "NEW vs MCI"
-        - "COV vs CHE"
-        - "MUN vs NFO"
-        - "CRY vs ARS"
     validations:
       required: true
   - type: input
