@@ -27,7 +27,7 @@ SQUAD_SIZE = 11
 SQUAD_RULES = {"GKP": (1, 1), "DEF": (3, 5), "MID": (3, 5), "FWD": (1, 3)}
 MAX_PER_CLUB = 3
 
-# 12:30 UK time on Boxing Day == 12:30 UTC (the UK is on GMT, not BST, in December)
+# 13:30 Norwegian time on Boxing Day == 12:30 UTC (Norway is on CET, UTC+1, in December)
 DEADLINE_MONTH, DEADLINE_DAY, DEADLINE_HOUR, DEADLINE_MINUTE = 12, 26, 12, 30
 
 
@@ -78,7 +78,9 @@ def main():
         return
 
     matches = [m for m in read_csv(DATA / "matches.csv") if m["season"] == season]
-    categories = read_csv(DATA / "categories.csv")
+    # a category with last_season set was retired after that season
+    categories = [c for c in read_csv(DATA / "categories.csv")
+                  if not c.get("last_season") or season <= c["last_season"]]
     players = [p for p in read_csv(DATA / "eligible-players.csv") if p["season"] == season]
     if not matches or not players:
         comment(issue_number, "Submissions aren't open yet for this year (fixtures/eligible players haven't been fetched). Try again closer to Boxing Day.")
@@ -87,7 +89,7 @@ def main():
     deadline_year = int(season.split("/")[0])
     deadline = datetime(deadline_year, DEADLINE_MONTH, DEADLINE_DAY, DEADLINE_HOUR, DEADLINE_MINUTE, tzinfo=timezone.utc)
     if datetime.now(timezone.utc) > deadline:
-        comment(issue_number, "Submissions closed at 12:30 UK / 13:30 Norway time on Boxing Day - this entry can no longer be recorded or changed. Whatever was recorded before the deadline stands.")
+        comment(issue_number, "Submissions closed at 13:30 (Norwegian time) on December 26th - this entry can no longer be recorded or changed. Whatever was recorded before the deadline stands.")
         return
 
     answers = parse_issue_body(issue["body"] or "")

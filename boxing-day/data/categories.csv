@@ -1,18 +1,18 @@
-id,label_en,label_no,type,position_filter,points,notes
-kamper,Matches,Kamper,match_score,,,Exact-score prediction
-gule_kort,Correct number of yellow cards,Riktig antall gule kort,number,,5,Total yellow cards across all matches
-rode_kort,Correct number of red cards,Riktig antall røde kort,number,,3,Total red cards across all matches
-straffer,Correct number of penalties,Riktig antall straffer,number,,3,Total penalties awarded across all matches
-lag_flest_gule,Team with most yellow cards,Lag med flest gule kort,team_pick,,2,Pick one team from the pool of clubs playing
-kamp_flest_kort,Match with most cards,Kamp med flest kort,match_pick,,1,Pick one of the day's matches
-lag_flest_scoringer,Team with most goals scored,Lag med flest scoringer,team_pick,,2,Pick one team from the pool of clubs playing
-kamp_flest_scoringer,Match with most goals,Kamp med flest scoringer,match_pick,,1,Pick one of the day's matches
-clean_sheets,Total number of clean sheets,Totalt antall clean sheets,number,,1,Total clean sheets across all matches
-totalt_mal,Total number of goals,Totalt antall mål,number,,5,Total goals across all matches
-spiller_mest_fpl,Player with most FPL points,Spiller med mest FPL poeng,player_pick,,4,Pick one player from the pool of eligible players
-keeper_flest_saves,Goalkeeper with most saves (FPL),Keeper med flest saves (FPL),player_pick,GKP,2,Pick one goalkeeper from the pool of eligible players
-kamp_flest_skudd,Match with most shots,Kamp med flest skudd,match_pick,,2,Pick one of the day's matches
-kamp_flest_pasninger,Match with most passes,Kamp med flest pasninger,match_pick,,2,Pick one of the day's matches
-hoyeste_ballbesittelse,Highest possession (%),Høyeste ballbesittelse (%),number,,4,"Highest single-team possession % across all matches, as a whole number - round down (66.9% counts as 66)"
-fpl_score,FPL score,FPL score,fpl_squad,,3,Combined FPL squad points
-var_omgjoringer,Number of VAR overturns,Antall VAR-omgjøringer,number,,2,Total VAR overturns across all matches
+id,label_en,label_no,type,position_filter,points,notes,last_season
+kamper,Matches,Kamper,match_score,,,Exact-score prediction,
+gule_kort,Correct number of yellow cards,Riktig antall gule kort,number,,5,Total yellow cards across all matches,
+rode_kort,Correct number of red cards,Riktig antall røde kort,number,,3,Total red cards across all matches,
+straffer,Correct number of penalties,Riktig antall straffer,number,,3,Total penalties awarded across all matches,
+lag_flest_gule,Team with most yellow cards,Lag med flest gule kort,team_pick,,2,Pick one team from the pool of clubs playing,
+kamp_flest_kort,Match with most cards,Kamp med flest kort,match_pick,,1,Pick one of the day's matches,
+lag_flest_scoringer,Team with most goals scored,Lag med flest scoringer,team_pick,,2,Pick one team from the pool of clubs playing,
+kamp_flest_scoringer,Match with most goals,Kamp med flest scoringer,match_pick,,1,Pick one of the day's matches,
+clean_sheets,Total number of clean sheets,Totalt antall clean sheets,number,,1,Total clean sheets across all matches,
+totalt_mal,Total number of goals,Totalt antall mål,number,,5,Total goals across all matches,
+spiller_mest_fpl,Player with most FPL points,Spiller med mest FPL poeng,player_pick,,4,Pick one player from the pool of eligible players,
+keeper_flest_saves,Goalkeeper with most saves (FPL),Keeper med flest saves (FPL),player_pick,GKP,2,Pick one goalkeeper from the pool of eligible players,
+kamp_flest_skudd,Match with most shots,Kamp med flest skudd,match_pick,,2,Pick one of the day's matches,
+kamp_flest_pasninger,Match with most passes,Kamp med flest pasninger,match_pick,,2,Pick one of the day's matches,
+hoyeste_ballbesittelse,Highest possession (%),Høyeste ballbesittelse (%),number,,4,"Highest single-team possession % across all matches, as a whole number - round down (66.9% counts as 66)",
+fpl_score,FPL score,FPL score,fpl_squad,,3,Combined FPL squad points,
+var_omgjoringer,Number of VAR overturns,Antall VAR-omgjøringer,number,,2,Total VAR overturns across all matches,2025/26

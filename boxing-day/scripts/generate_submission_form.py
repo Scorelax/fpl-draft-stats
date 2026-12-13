@@ -65,7 +65,9 @@ def main():
         return
 
     matches = [m for m in read_csv(DATA / "matches.csv") if m["season"] == season]
-    categories = read_csv(DATA / "categories.csv")
+    # a category with last_season set was retired after that season
+    categories = [c for c in read_csv(DATA / "categories.csv")
+                  if not c.get("last_season") or season <= c["last_season"]]
     players = [p for p in read_csv(DATA / "eligible-players.csv") if p["season"] == season]
 
     if not matches or not players:
@@ -104,7 +106,7 @@ def main():
 
     intro_text = (
         f"Boxing Day {year} — fill in every field below. You can edit this issue any time before "
-        f"12:30 UK / 13:30 Norway time on the 26th to change your answers; it will be re-checked "
+        f"13:30 (Norwegian time) on December 26th to change your answers; it will be re-checked "
         "automatically. After that deadline, edits are no longer accepted. For player names, use "
         "the exact spelling from the eligible-players list linked from the site."
     )

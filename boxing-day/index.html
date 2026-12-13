@@ -153,6 +153,18 @@ async function loadJSONSoft(path){
   try{const res=await fetch(path,{cache:"no-cache"});if(!res.ok)throw new Error(`HTTP ${res.status}`);return await res.json();}
   catch(err){console.warn(`${path} not available yet:`,err.message);return null;}
 }
+// everything is shown in Norwegian time, whatever the visitor's own time zone
+const OSLO={timeZone:"Europe/Oslo"};
+// pulselive kickoff labels look like "Sat 26 Dec 2026, 12:30 GMT" - parse them
+// explicitly (Date's own parsing of that format differs between browsers)
+function parseKickoff(label){
+  const m=/(\d{1,2}) (\w{3}) (\d{4}), (\d{1,2}):(\d{2})/.exec(label||"");
+  if(!m)return null;
+  const mon=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].indexOf(m[2]);
+  if(mon<0)return null;
+  const bst=/BST/.test(label)?1:0;   // GMT in December; BST would be an hour ahead of UTC
+  return new Date(Date.UTC(+m[3],mon,+m[1],+m[4]-bst,+m[5]));
+}
 const TYPE_LABEL={match_score:"score",number:"number",team_pick:"team",match_pick:"match",player_pick:"player",fpl_squad:"squad"};
 const GH_REPO="Scorelax/fpl-draft-stats";
 
@@ -165,6 +177,9 @@ function scoreMatch(pred,actual){
 
 (async function(){
   let categories;
+  // a category with last_season set was retired after that season ("2025/26" sorts
+  // correctly as a string): it still scores in its own seasons, never after
+  const inSeason=(c,season)=>!c.last_season||!season||season<=c.last_season;
   try{
     categories=await loadCSV("data/categories.csv");
   }catch(err){
@@ -220,7 +235,7 @@ function scoreMatch(pred,actual){
       }};
     });
 
-    const otherCats=categories.filter(c=>c.id!=="kamper"&&c.id!=="fpl_score");
+    const otherCats=categories.filter(c=>c.id!=="kamper"&&c.id!=="fpl_score"&&inSeason(c,season));
     const catLines=otherCats.map(c=>{
       const actual=resultRow(c.id);
       const pts=+c.points;
@@ -342,7 +357,7 @@ function scoreMatch(pred,actual){
 
     let liveHTML="";
     if(seasonLive&&seasonResults.length&&seasonLive.matches_finished!==seasonLive.matches_total){
-      const upd=new Date(seasonLive.updated_at).toLocaleString("en-GB",{weekday:"short",hour:"2-digit",minute:"2-digit"});
+      const upd=new Date(seasonLive.updated_at).toLocaleString("en-GB",{...OSLO,weekday:"short",hour:"2-digit",minute:"2-digit"});
       liveHTML=`<div class="rec"><div class="cap">Live · provisional</div>
         <div class="det">${seasonLive.matches_finished} of ${seasonLive.matches_total} matches finished · results last updated ${upd} · refresh the page for the latest.</div></div>`;
     }
@@ -364,10 +379,10 @@ function scoreMatch(pred,actual){
   const fixturesHTML=!currentMatches.length
     ? `<div class="rec"><div class="cap">Fixtures not confirmed yet</div><div class="det">The Premier League only finalizes Boxing Day kickoff times/pairings shortly before the day. A scheduled job pulls the real fixtures (and the eligible-player pool for the squad bet) automatically on December 25th.</div></div>`
     : `<div class="tablewrap"><table>
-        <thead><tr><th>Kickoff</th><th>Home</th><th></th><th>Away</th></tr></thead>
+        <thead><tr><th>Kickoff (Norwegian time)</th><th>Home</th><th></th><th>Away</th></tr></thead>
         <tbody>${currentMatches.map(m=>{
-          const d=new Date(m.kickoff);
-          const when=isNaN(d)?m.kickoff:d.toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+          const d=parseKickoff(m.kickoff);
+          const when=d?d.toLocaleString("en-GB",{...OSLO,weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):m.kickoff;
           const played=m.home_score!==""&&m.away_score!=="";
           return `<tr><td>${when}</td><td>${m.home_team}</td><td class="vs">${played?m.home_score+' – '+m.away_score:'vs'}</td><td>${m.away_team}</td></tr>`;
         }).join("")}</tbody>
@@ -382,7 +397,7 @@ function scoreMatch(pred,actual){
       <div class="head"><h2 class="disp">Categories</h2></div>
       <div class="tablewrap"><table>
         <thead><tr><th>Category</th><th>Type</th><th>Points</th><th>Notes</th></tr></thead>
-        <tbody>${categories.map(c=>
+        <tbody>${categories.filter(c=>inSeason(c,currentSeason)).map(c=>
           `<tr><td>${c.label_en}</td><td><span class="tag ${c.type==='number'?'number':c.type==='fpl_squad'?'squad':''}">${TYPE_LABEL[c.type]||c.type}</span></td><td>${c.id==='kamper'?'3 exact · 1 W/L/D':c.points}</td><td>${c.notes}</td></tr>`
         ).join("")}</tbody>
       </table></div>
@@ -410,7 +425,7 @@ function scoreMatch(pred,actual){
     const submitUrl=`https://github.com/${GH_REPO}/issues/new?template=boxing-day-submission.yml&labels=boxing-day-submission`;
     const editUrl=`https://github.com/${GH_REPO}/issues?q=${encodeURIComponent("is:issue label:boxing-day-submission author:@me")}`;
 
-    let html=`<div class="rec"><div class="cap">Deadline</div><div class="det">Submissions close at 12:30 UK / 13:30 Norway time on Boxing Day (26th).${closed?' <b>That deadline has passed — submissions are now closed.</b>':''}</div></div>`;
+    let html=`<div class="rec"><div class="cap">Deadline</div><div class="det">Submissions close at 13:30 (Norwegian time) on December 26th.${closed?' <b>That deadline has passed — submissions are now closed.</b>':''}</div></div>`;
 
     if(!closed){
       html+=`
