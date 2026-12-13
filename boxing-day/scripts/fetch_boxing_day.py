@@ -2,7 +2,7 @@
 """Fetch the confirmed Boxing Day fixtures and the eligible-player pool.
 
 Meant to run once a year, the day before (Dec 25) - by then the Premier
-League's kickoff times/pairings for Dec 26(-27) are finalized, unlike
+League's kickoff times/pairings for Dec 26 are finalized, unlike
 months out when only a provisional round pairing exists. Writes:
 
   data/matches.csv           this year's confirmed Boxing Day fixtures
@@ -66,17 +66,26 @@ def replace_season_block(csv_path, header, season, new_rows):
 def main():
     year = target_year()
     season = season_string(year)
-    # the "Boxing Day round" can spill into the 27th for TV scheduling
-    start = f"{year}-12-25"
-    end = f"{year}-12-28"
-
-    fixtures = fetch_json(
-        f"https://footballapi.pulselive.com/football/fixtures?comps=1&startDate={start}&endDate={end}&pageSize=20",
+    # Boxing Day means the matches played on December 26th. Only if there are
+    # none that day does the first later day with matches stand in (the round
+    # is then pushed back as a whole - e.g. if the 26th is a Sunday-before-
+    # Christmas reshuffle). Dates are UK dates, which in December are UTC.
+    start = f"{year}-12-26"
+    end = f"{year}-12-31"
+    candidates = fetch_json(
+        f"https://footballapi.pulselive.com/football/fixtures?comps=1&startDate={start}&endDate={end}&pageSize=40",
         origin="https://www.premierleague.com",
     )["content"]
-
-    if not fixtures:
+    if not candidates:
         sys.exit(f"ERROR: no fixtures found for {start}..{end}. Has the Boxing Day round been scheduled yet?")
+
+    def kickoff_date(f):
+        return datetime.datetime.fromtimestamp(f["kickoff"]["millis"] / 1000, datetime.timezone.utc).date().isoformat()
+
+    day = start if any(kickoff_date(f) == start for f in candidates) else min(kickoff_date(f) for f in candidates)
+    fixtures = [f for f in candidates if kickoff_date(f) == day]
+    if day != start:
+        print(f"No Premier League matches on {start} - using the first day after with matches, {day}.")
 
     match_rows = []
     playing_team_abbrs = set()

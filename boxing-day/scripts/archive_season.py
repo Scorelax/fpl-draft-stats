@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Close out the just-finished Boxing Day cycle so next year starts clean.
 
-Run once a year, 12:00 UTC on December 28th - after the round's last match
-(it can spill into Dec 27) and the live-results job's final passes. All the real data
+Scheduled 09:00 UTC every morning Dec 27-31, but only clears once every one
+of the season's matches has finished (per data/live.json) - so it closes the
+morning after the round, including a year where there are no matches on the
+26th and the round falls on a later day. All the real data
 (matches.csv, eligible-players.csv, submissions.csv, results.csv,
 player-points.csv) already accumulates forever, keyed by season - this
 script never touches any of it. Its only job is clearing
@@ -18,6 +20,7 @@ whether a submission cycle is currently open:
     other than whatever's (no longer) in current-season.txt - no separate
     archive step needed for that part.
 """
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -28,6 +31,11 @@ def main():
     closing = CURRENT_SEASON_FILE.read_text(encoding="utf-8").strip() if CURRENT_SEASON_FILE.exists() else ""
     if not closing:
         print("current-season.txt is already empty - nothing to archive.")
+        return
+    live_file = ROOT / "data" / "live.json"
+    live = json.loads(live_file.read_text(encoding="utf-8")) if live_file.exists() else {}
+    if live.get("season") == closing and live.get("matches_finished") != live.get("matches_total"):
+        print(f"{closing}: not every match has finished yet (per live.json) - leaving the cycle open.")
         return
     CURRENT_SEASON_FILE.write_text("", encoding="utf-8")
     print(f"Archived {closing}: current-season.txt cleared, Rules/Overview/Edit form reset for next year.")

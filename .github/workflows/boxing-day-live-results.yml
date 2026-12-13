@@ -2,12 +2,13 @@ name: Boxing Day live results
 
 on:
   schedule:
-    # every 10 minutes from the first kickoff (12:30 UK) through the last match
-    # of the round, which can spill into Dec 27 - off the top of the hour, since
-    # GitHub delays scheduled runs most at :00
-    - cron: "7-59/10 12-23 26,27 12 *"
-    # two final passes the next morning, once FPL has confirmed bonus points
-    - cron: "17 6,10 28 12 *"
+    # every 10 minutes, 11:00-23:59 UTC (UK time in December) on Dec 26 - and
+    # on the 27th/28th too, for a year with no matches on the 26th, where the
+    # round falls on a later day; runs with nothing new just commit nothing.
+    # Off the top of the hour, since GitHub delays scheduled runs most at :00.
+    - cron: "7-59/10 11-23 26-28 12 *"
+    # passes the following mornings, in case FPL confirms bonus points late
+    - cron: "17 7,10 27-29 12 *"
   workflow_dispatch:          # manual runs from the Actions tab, e.g. to refresh right now
 
 permissions:

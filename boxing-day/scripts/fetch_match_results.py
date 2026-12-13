@@ -220,9 +220,11 @@ def match_results(season, played):
 # ---------- draft FPL API: player points and saves ----------
 
 def fpl_points(season, matches):
-    """{element_id: (points, saves)} for every player in the Boxing Day
-    fixtures that have kicked off, or None if this season's gameweek isn't in
-    the draft API (a past season)."""
+    """(gw, {element_id: (points, saves)}, confirmed) for every player in the
+    Boxing Day fixtures that have kicked off - confirmed is True once FPL has
+    marked every one of those fixtures `finished` (bonus points confirmed,
+    nothing left to change). (None, None, None) if this season's gameweek
+    isn't in the draft API (a past season)."""
     year = int(season[:4])
     bootstrap = fetch_json(f"{DRAFT}/bootstrap-static")
     abbr = {t["id"]: t["short_name"] for t in bootstrap["teams"]}
@@ -256,8 +258,9 @@ def fpl_points(season, matches):
             else:
                 pts, saves = el["stats"].get("total_points", 0), el["stats"].get("saves", 0)
             out[int(eid)] = (pts, saves)
-        return gw, out
-    return None, None
+        confirmed = all(f["finished"] for f in live["fixtures"] if f["id"] in bd_fixtures)
+        return gw, out, confirmed
+    return None, None, None
 
 
 def main():
@@ -275,9 +278,9 @@ def main():
 
     _, players = read_csv(DATA / "eligible-players.csv")
     players = [p for p in players if p["season"] == season]
-    gw, fpl = (None, None)
+    gw, fpl, fpl_confirmed = (None, None, None)
     if players:
-        gw, fpl = fpl_points(season, matches)
+        gw, fpl, fpl_confirmed = fpl_points(season, matches)
     point_rows = None
     if fpl is not None:
         started_teams = {t for m in played for t in (m["row"]["home_abbr"], m["row"]["away_abbr"])}
@@ -289,7 +292,8 @@ def main():
         results.append({"season": season, "category_id": "keeper_flest_saves", "ref_id": "", "answer": leaders(saves)})
         point_rows = [{"season": season, "element_id": p["element_id"], "points": pts.get(p["element_id"], 0)}
                       for p in players]
-        print(f"FPL: GW{gw}, points for {len(live_players)} players from clubs that have kicked off.")
+        print(f"FPL: GW{gw}, points for {len(live_players)} players from clubs that have kicked off"
+              f" - {'confirmed by FPL' if fpl_confirmed else 'bonus not confirmed yet'}.")
     else:
         print("FPL: no Boxing Day gameweek in the draft API's current season - skipping FPL categories.")
 
@@ -326,6 +330,9 @@ def main():
         "updated_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "matches_total": len(matches),
         "matches_finished": finished,
+        # true once FPL has confirmed every fixture (bonus included); null if
+        # this season has no FPL data
+        "fpl_confirmed": fpl_confirmed,
         "matches": {m["id"]: {"status": m["status"], "clock": m["clock"]} for m in matches},
     }
     (DATA / "live.json").write_text(json.dumps(live, indent=2) + "\n", encoding="utf-8")

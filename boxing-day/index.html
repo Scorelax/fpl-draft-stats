@@ -211,7 +211,7 @@ function scoreMatch(pred,actual){
     };
     const kamperLines=seasonMatches.map(m=>{
       const actual=resultRow("kamper",m.match_id);
-      return{label:`${m.home_abbr} vs ${m.away_abbr}`,
+      return{id:"kamper",label:`${m.home_abbr} vs ${m.away_abbr}`,
         result:actual&&actual.answer?actual.answer+matchStatus(m.match_id):"",cell:n=>{
         const sub=find(byPlayer[n],"kamper",m.match_id);
         if(!sub)return{text:"–",pts:null};
@@ -226,7 +226,7 @@ function scoreMatch(pred,actual){
       const pts=+c.points;
       const answers=actual&&actual.answer?actual.answer.split("|"):[];
       const fmt=a=>c.type==="match_pick"?matchLabel(a):c.type==="player_pick"?playerLabel(a):a;
-      return{label:c.label_en,result:answers.map(fmt).join(" / "),cell:n=>{
+      return{id:c.id,label:c.label_en,result:answers.map(fmt).join(" / "),cell:n=>{
         const sub=find(byPlayer[n],c.id);
         if(!sub)return{text:"–",pts:null};
         let text=sub.answer;
@@ -258,7 +258,7 @@ function scoreMatch(pred,actual){
     const maxFpl=knownFpl.length?Math.max(...knownFpl):null;
     const fplCat=categories.find(c=>c.id==="fpl_score");
     const fplPts=fplCat?+fplCat.points:0;
-    const fplLine={label:"FPL score (own squad)",result:maxFpl!==null?`${maxFpl}pts (best)`:"",cell:n=>{
+    const fplLine={id:"fpl_score",label:"FPL score (own squad)",result:maxFpl!==null?`${maxFpl}pts (best)`:"",cell:n=>{
       const sub=find(byPlayer[n],"fpl_score");
       if(!sub)return{text:"–",pts:null};
       const total=fplTotals[n];
@@ -270,25 +270,51 @@ function scoreMatch(pred,actual){
     const totals={};
     names.forEach(n=>{totals[n]=allLines.reduce((s,l)=>{const c=l.cell(n);return s+(c.pts||0);},0);});
 
-    return{season,seasonSubs,seasonResults,seasonPlayers,byPlayer,names,allLines,totals,seasonLive};
+    // categories FPL bonus points can still flip until FPL confirms them
+    // (keeper saves are a plain match stat, bonus doesn't touch them)
+    const BONUS_CATS=["spiller_mest_fpl","fpl_score"];
+    const bonusSwing=categories.filter(c=>BONUS_CATS.includes(c.id)).reduce((s,c)=>s+(+c.points||0),0);
+    const bonusPts={};
+    names.forEach(n=>{bonusPts[n]=allLines.filter(l=>BONUS_CATS.includes(l.id)).reduce((s,l)=>s+(l.cell(n).pts||0),0);});
+
+    return{season,seasonSubs,seasonResults,seasonPlayers,byPlayer,names,allLines,totals,seasonLive,bonusPts,bonusSwing};
   }
 
   function renderSeasonHTML(scoring){
-    const{names,allLines,totals,seasonResults,seasonSubs,seasonPlayers,byPlayer,seasonLive}=scoring;
+    const{names,allLines,totals,seasonResults,seasonSubs,seasonPlayers,byPlayer,seasonLive,bonusPts,bonusSwing}=scoring;
     if(!seasonSubs.length){
       return `<div class="rec"><div class="cap">No forms submitted yet</div></div>`;
     }
-    let standingsHTML="";
+    let standingsHTML="",winnerHTML="";
     if(seasonResults.length){
       const ranked=[...names].sort((a,b)=>totals[b]-totals[a]);
+      const allDone=!!seasonLive&&seasonLive.matches_finished===seasonLive.matches_total;
+      const bonusPending=allDone&&seasonLive.fpl_confirmed===false;
+      const top=ranked.length?totals[ranked[0]]:null;
+      const leaders=ranked.filter(n=>totals[n]===top);
+      // could FPL still change the winner? worst case: every leader loses all its
+      // bonus-dependent points and someone else gains every one they don't have yet
+      const winnerCanChange=bonusPending&&(leaders.length>1||ranked.some(o=>!leaders.includes(o)&&
+        totals[o]-bonusPts[o]+bonusSwing>=Math.min(...leaders.map(l=>totals[l]-bonusPts[l]))));
+      const star=n=>winnerCanChange&&leaders.includes(n)?"*":"";
       let rank=0,lastScore=null;
       const rows=ranked.map((n,i)=>{
         if(totals[n]!==lastScore){rank=i+1;lastScore=totals[n];}
-        return `<tr><td>${rank}</td><td>${n}</td><td><b>${totals[n]}</b></td></tr>`;
+        return `<tr><td>${rank}</td><td>${n}</td><td><b>${totals[n]}${star(n)}</b></td></tr>`;
       }).join("");
+      if(allDone&&leaders.length){
+        const who=leaders.join(" &amp; ");
+        const note=winnerCanChange
+          ?`* FPL hasn't confirmed bonus points yet, and a change there could still change the winner. This updates automatically once FPL confirms them.`
+          :bonusPending?`FPL hasn't confirmed bonus points yet, but no change there can change the winner.`:``;
+        winnerHTML=`<div class="rec"><div class="cap">${leaders.length>1?"Shared winners":"Winner"}</div>
+          <div class="who" style="font-size:22px;margin:4px 0">${who}${winnerCanChange?"*":""} · ${top} pts</div>
+          ${note?`<div class="det">${note}</div>`:""}</div>`;
+      }
       standingsHTML=`
         <div class="subhead">Standings</div>
-        <div class="tablewrap"><table><thead><tr><th>#</th><th>Player</th><th>Points</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+        <div class="tablewrap"><table><thead><tr><th>#</th><th>Player</th><th>Points</th></tr></thead><tbody>${rows}</tbody></table></div>
+        ${winnerCanChange?`<div class="det" style="color:var(--muted);margin-top:8px">* provisional - see above.</div>`:""}`;
     }
 
     const breakdownRows=allLines.map(l=>{
@@ -315,14 +341,13 @@ function scoreMatch(pred,actual){
     }).join("");
 
     let liveHTML="";
-    if(seasonLive&&seasonResults.length){
+    if(seasonLive&&seasonResults.length&&seasonLive.matches_finished!==seasonLive.matches_total){
       const upd=new Date(seasonLive.updated_at).toLocaleString("en-GB",{weekday:"short",hour:"2-digit",minute:"2-digit"});
-      const done=seasonLive.matches_finished===seasonLive.matches_total;
-      liveHTML=`<div class="rec"><div class="cap">${done?"All matches finished":`Live · provisional`}</div>
-        <div class="det">${seasonLive.matches_finished} of ${seasonLive.matches_total} matches finished · results last updated ${upd}${done?"":" · refresh the page for the latest"}. FPL points include bonus once FPL confirms it, usually an hour or so after each match.</div></div>`;
+      liveHTML=`<div class="rec"><div class="cap">Live · provisional</div>
+        <div class="det">${seasonLive.matches_finished} of ${seasonLive.matches_total} matches finished · results last updated ${upd} · refresh the page for the latest.</div></div>`;
     }
     return `
-      ${liveHTML}
+      ${liveHTML}${winnerHTML}
       ${standingsHTML}
       <div class="subhead" style="margin-top:${standingsHTML?'28px':'0'}">Predictions &amp; bets</div>
       <div class="det" style="color:var(--muted);margin-bottom:14px">Points shown once results are recorded; "–" means no submission.</div>
