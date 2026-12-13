@@ -102,7 +102,46 @@
   .chip button:hover{color:var(--magenta)}
   .warnbox{border-color:rgba(255,201,77,.45)}
   .posfilter{display:flex;gap:6px;flex-wrap:wrap}
-  .scrollbox{max-height:420px;overflow-y:auto}
+  .deadline{font-family:'Archivo',sans-serif;font-weight:800;font-size:18px;color:var(--gold);margin-bottom:28px}
+  .pickfield{display:block;width:100%;max-width:340px;text-align:left;background:var(--panel);color:var(--text);
+    border:1px solid var(--line-strong);border-radius:10px;padding:10px 12px;font-size:14px;cursor:pointer;font-family:inherit}
+  .pickfield:hover{border-color:var(--magenta)}
+  .pickfield .ph{color:var(--muted)}
+  .pickfield .sub{color:var(--muted);font-size:12px;margin-left:8px}
+
+  /* player picker popup */
+  body.modalopen{overflow:hidden}
+  .modal{color-scheme:dark;position:fixed;inset:0;z-index:100;background:rgba(10,3,18,.75);backdrop-filter:blur(4px);
+    display:flex;align-items:center;justify-content:center;padding:20px}
+  .modal[hidden]{display:none}
+  .modalbox{background:var(--ink-2);border:1px solid var(--line-strong);border-radius:18px;width:100%;max-width:620px;
+    height:min(86vh,820px);display:flex;flex-direction:column;gap:12px;padding:20px;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+  .modalhead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .modalhead h3{font-size:22px;text-transform:uppercase}
+  .modalx{background:none;border:none;color:var(--muted);font-size:28px;line-height:1;cursor:pointer}
+  .modalx:hover{color:var(--text)}
+  .ppfilters{display:flex;gap:10px;flex-wrap:wrap}
+  .ppfilters input{flex:3;min-width:180px;max-width:none}
+  .ppfilters select{flex:2;min-width:150px;max-width:none}
+  .pplist{flex:1;min-height:0;overflow-y:auto;border:1px solid var(--line);border-radius:12px}
+  .pprow{display:grid;grid-template-columns:46px 1fr auto;align-items:center;gap:12px;width:100%;background:none;border:none;
+    border-top:1px solid var(--line);color:var(--text);padding:9px 14px;font-size:14px;font-family:inherit;text-align:left;cursor:pointer}
+  .pprow:first-child{border-top:none}
+  .pprow:hover:not(:disabled){background:rgba(255,255,255,.05)}
+  .pprow:disabled{cursor:default;opacity:.4}
+  .pprow.on{background:rgba(72,230,194,.09)}
+  .ppname{font-weight:600}
+  .ppname small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+  .ppact{font-size:12px;font-weight:700;color:var(--magenta);white-space:nowrap}
+  .pprow.on .ppact{color:var(--mint)}
+  .pprow:disabled .ppact{color:var(--muted);font-weight:500}
+  .pppos{font-size:10px;font-weight:800;letter-spacing:.06em;text-align:center;border-radius:6px;padding:3px 0;border:1px solid}
+  .pppos.GKP{color:var(--gold);border-color:rgba(255,201,77,.4)}
+  .pppos.DEF{color:var(--mint);border-color:rgba(72,230,194,.4)}
+  .pppos.MID{color:#8fb4ff;border-color:rgba(143,180,255,.4)}
+  .pppos.FWD{color:var(--magenta);border-color:rgba(255,46,126,.4)}
+  .modalfoot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  @media (max-width:600px){.modal{padding:0}.modalbox{height:100%;max-width:none;border-radius:0;border:none}}
 
   footer{border-top:1px solid var(--line);margin-top:20px;padding:24px 0 50px;color:var(--muted);font-size:12.5px}
 </style>
@@ -438,17 +477,20 @@ function scoreMatch(pred,actual){
   // ---------- tab: Edit form (the submission form itself) ----------
   // Same rules as scripts/process_submission.py, which re-checks everything on GitHub.
   const SQUAD_RULES={GKP:[1,1],DEF:[3,5],MID:[3,5],FWD:[1,3]},SQUAD_SIZE=11,MAX_PER_CLUB=3;
+  const POS_ORDER=["GKP","DEF","MID","FWD"];
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const formCats=categories.filter(c=>c.id!=="kamper"&&c.id!=="fpl_score"&&inSeason(c,currentSeason));
   const teamNames=[...new Set(currentMatches.flatMap(m=>[m.home_team,m.away_team]))].sort();
+  const clubName=Object.fromEntries(currentMatches.flatMap(m=>[[m.home_abbr,m.home_team],[m.away_abbr,m.away_team]]));
   const playerById=Object.fromEntries(currentPlayers.map(p=>[p.element_id,p]));
   const playerText=p=>`${p.name} (${p.team})`;
-  const playerByText=Object.fromEntries(currentPlayers.map(p=>[playerText(p).toLowerCase(),p]));
+  const sortedPlayers=[...currentPlayers].sort((a,b)=>POS_ORDER.indexOf(a.position)-POS_ORDER.indexOf(b.position)||a.name.localeCompare(b.name));
   const kickoffOslo=m=>{const d=parseKickoff(m.kickoff);return d?d.toLocaleString("en-GB",{...OSLO,weekday:"short",hour:"2-digit",minute:"2-digit"}):m.kickoff;};
   const calYear=currentSeason?+currentSeason.split("/")[0]:null;
   const deadline=calYear?new Date(Date.UTC(calYear,11,26,12,30)):null;   // 13:30 Norwegian time
   const closed=deadline?new Date()>deadline:false;
   let squad=[];
+  const catPlayer={};   // player-pick category id -> chosen element_id
   // everyone who has ever submitted, for the name picker
   const knownNames=[...new Set(submissions.map(r=>r.player_name).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
 
@@ -457,7 +499,7 @@ function scoreMatch(pred,actual){
     if(c.type==="number")return `<input type="number" min="0" step="1" inputmode="numeric" ${a}>`;
     if(c.type==="team_pick")return `<select ${a}><option value="">Choose a team…</option>${teamNames.map(t=>`<option>${esc(t)}</option>`).join("")}</select>`;
     if(c.type==="match_pick")return `<select ${a}><option value="">Choose a match…</option>${currentMatches.map(m=>`<option value="${m.match_id}">${m.home_abbr} vs ${m.away_abbr}</option>`).join("")}</select>`;
-    if(c.type==="player_pick")return `<input type="text" list="dl-${c.position_filter||"ALL"}" placeholder="Start typing a name…" ${a}>`;
+    if(c.type==="player_pick")return `<button type="button" class="pickfield" data-pick="${c.id}"></button>`;
     return `<input type="text" ${a}>`;
   }
 
@@ -465,20 +507,16 @@ function scoreMatch(pred,actual){
     if(!currentMatches.length){
       return `<div class="rec"><div class="cap">Edit form</div><div class="det">The form opens on December 25th, once the Boxing Day fixtures are confirmed.</div></div>`;
     }
-    let html=`<div class="rec"><div class="cap">Deadline</div><div class="det">Submissions close at 13:30 (Norwegian time) on December 26th.${closed?' <b>That deadline has passed — submissions are now closed.</b>':' You can submit again as many times as you like before then; the latest one counts.'}</div></div>`;
+    let html=`<div class="deadline">${closed?"Deadline passed — submissions are closed.":"Deadline: 13:30"}</div>`;
     if(closed)return html;
     if(!Submit.configured()){
       html+=`<div class="rec"><div class="cap">Not switched on yet</div><div class="det">Sending the form from this page hasn't been set up yet — you can fill it in, but not submit it.</div></div>`;
     }
-    const datalist=(id,list)=>`<datalist id="dl-${id}">${list.map(p=>`<option value="${esc(playerText(p))}">`).join("")}</datalist>`;
+    const clubs=Object.keys(clubName).sort((a,b)=>clubName[a].localeCompare(clubName[b]));
     html+=`
-      ${datalist("ALL",currentPlayers)}${datalist("GKP",currentPlayers.filter(p=>p.position==="GKP"))}
       <section class="block">
-        <div class="head"><h2 class="disp">Who are you?</h2></div>
-        <div class="formrow">
-          <label><div class="det">Name</div>${Submit.namePickerHTML(knownNames)}</label>
-        </div>
-        <div class="det" style="color:var(--muted);margin-top:8px">Picking your name fills in whatever you've already submitted, so you only change what you want to. First time? Choose "New player…".</div>
+        <div class="head"><h2 class="disp">Player</h2></div>
+        <div class="formrow"><label>${Submit.namePickerHTML(knownNames)}</label></div>
       </section>
       <section class="block">
         <div class="head"><h2 class="disp">Matches</h2></div>
@@ -502,16 +540,26 @@ function scoreMatch(pred,actual){
         <div class="det" style="color:var(--muted);margin-bottom:12px">11 players from the clubs playing on Boxing Day: 1 GK · 3–5 DEF · 3–5 MID · 1–3 FWD · max ${MAX_PER_CLUB} from one club. Their combined FPL points that day is your squad score.</div>
         <div id="squadStatus"></div>
         <div id="squadList"></div>
-        <div class="det" id="squadFull" style="display:none;margin-top:14px;color:var(--mint)">✓ Squad complete — remove a player above to swap someone in.</div>
-        <div class="posfilter" id="posFilter" style="margin-top:14px">${["","GKP","DEF","MID","FWD"].map(p=>`<button type="button" class="tab small${p?"":" active"}" data-pos="${p}">${p||"All"}</button>`).join("")}</div>
-        <input type="text" id="squadSearch" placeholder="Search players by name or club…" style="margin:10px 0">
-        <div class="tablewrap scrollbox" id="squadResultsWrap"><table id="squadResults"></table></div>
+        <button class="btn" id="squadOpen" type="button" style="margin-top:16px">Choose players</button>
       </section>
       <section class="block">
         <div id="formErrors"></div>
         <button class="btn" id="fSubmit" type="button" ${Submit.configured()?"":"disabled"}>Submit</button>
         <div id="fStatus" class="det" style="margin-top:12px"></div>
-      </section>`;
+      </section>
+      <div class="modal" id="pp" hidden>
+        <div class="modalbox" role="dialog" aria-modal="true" aria-labelledby="ppTitle">
+          <div class="modalhead"><h3 class="disp" id="ppTitle"></h3><button type="button" class="modalx" data-ppclose aria-label="Close">×</button></div>
+          <div id="ppSquad"></div>
+          <div class="ppfilters">
+            <input type="text" id="ppSearch" placeholder="Search player…" autocomplete="off">
+            <select id="ppClub"><option value="">All clubs</option>${clubs.map(c=>`<option value="${c}">${esc(clubName[c])}</option>`).join("")}</select>
+          </div>
+          <div class="posfilter" id="ppPos">${["",...POS_ORDER].map(p=>`<button type="button" class="tab small${p?"":" active"}" data-pos="${p}">${p||"All"}</button>`).join("")}</div>
+          <div class="pplist" id="ppList"></div>
+          <div class="modalfoot"><span class="hint" id="ppCount"></span><button type="button" class="btn" id="ppDone" data-ppclose>Done</button></div>
+        </div>
+      </div>`;
     return html;
   }
   document.getElementById("panel-edit").innerHTML=renderEdit();
@@ -520,6 +568,7 @@ function scoreMatch(pred,actual){
     const $=s=>document.querySelector(s);
     const panel=document.getElementById("panel-edit");
 
+    // ---- squad rules ----
     function squadCounts(){
       const pos={},club={};
       squad.forEach(id=>{const p=playerById[id];pos[p.position]=(pos[p.position]||0)+1;club[p.team]=(club[p.team]||0)+1;});
@@ -532,55 +581,106 @@ function scoreMatch(pred,actual){
       Object.entries(club).forEach(([c,n])=>{if(n>MAX_PER_CLUB)errs.push(`Squad: ${n} players from ${c} (max ${MAX_PER_CLUB})`);});
       return errs;
     }
-    function canAdd(p){
+    // why this player can't be added right now ("" = they can)
+    function blockReason(p){
       const{pos,club}=squadCounts();
-      if(squad.includes(p.element_id))return false;
-      if(squad.length>=SQUAD_SIZE)return false;
-      if((pos[p.position]||0)>=SQUAD_RULES[p.position][1])return false;
-      if((club[p.team]||0)>=MAX_PER_CLUB)return false;
+      if(squad.length>=SQUAD_SIZE)return "Squad full";
+      if((pos[p.position]||0)>=SQUAD_RULES[p.position][1])return `${p.position} full`;
+      if((club[p.team]||0)>=MAX_PER_CLUB)return `${MAX_PER_CLUB} from ${p.team}`;
       // keep room for the positions that still need their minimum
       const free=SQUAD_SIZE-squad.length-1;
       const stillNeeded=Object.entries(SQUAD_RULES).reduce((s,[q,[lo]])=>s+Math.max(0,lo-(pos[q]||0)-(q===p.position?1:0)),0);
-      return stillNeeded<=free;
+      return stillNeeded>free?"Pick other positions first":"";
     }
-    function renderSquad(){
+    const squadStatusHTML=()=>{
       const{pos}=squadCounts();
-      $("#squadStatus").innerHTML=`<div class="squadstatus">${Object.entries(SQUAD_RULES).map(([p,[lo,hi]])=>{
+      return `<div class="squadstatus">${Object.entries(SQUAD_RULES).map(([p,[lo,hi]])=>{
         const n=pos[p]||0;return `<span class="tag ${n>=lo&&n<=hi?"":"warn"}">${p} ${n}${lo===hi?"":` (${lo}–${hi})`}</span>`;}).join(" ")}
         <span class="tag ${squad.length===SQUAD_SIZE?"":"warn"}">${squad.length}/${SQUAD_SIZE} players</span></div>`;
-      const order=["GKP","DEF","MID","FWD"];
-      const picked=squad.map(id=>playerById[id]).sort((a,b)=>order.indexOf(a.position)-order.indexOf(b.position)||a.name.localeCompare(b.name));
+    };
+    function renderSquad(){
+      $("#squadStatus").innerHTML=squadStatusHTML();
+      const picked=squad.map(id=>playerById[id]).sort((a,b)=>POS_ORDER.indexOf(a.position)-POS_ORDER.indexOf(b.position)||a.name.localeCompare(b.name));
       $("#squadList").innerHTML=picked.length?`<div class="chips">${picked.map(p=>`<span class="chip">${p.position} · ${esc(playerText(p))} <button type="button" data-remove="${p.element_id}" aria-label="Remove">×</button></span>`).join("")}</div>`:"";
-      renderResults();
+      $("#squadOpen").textContent=squad.length?"Change players":"Choose players";
     }
-    let posFilter="";
-    const POS_ORDER=["GKP","DEF","MID","FWD"];
-    const sortedPlayers=[...currentPlayers].sort((a,b)=>POS_ORDER.indexOf(a.position)-POS_ORDER.indexOf(b.position)||a.team.localeCompare(b.team)||a.name.localeCompare(b.name));
-    function renderResults(){
-      const full=squad.length>=SQUAD_SIZE;
-      ["#posFilter","#squadSearch","#squadResultsWrap"].forEach(sel=>$(sel).style.display=full?"none":"");
-      $("#squadFull").style.display=full?"":"none";
-      if(full){$("#squadResults").innerHTML="";return;}
-      const f=$("#squadSearch").value.trim().toLowerCase();
-      const matching=sortedPlayers.filter(p=>!squad.includes(p.element_id)&&(!posFilter||p.position===posFilter)&&(!f||playerText(p).toLowerCase().includes(f)));
-      const rows=matching.slice(0,60);
-      $("#squadResults").innerHTML=`<thead><tr><th>Player</th><th>Pos</th><th>Club</th><th></th></tr></thead><tbody>${
-        rows.map(p=>`<tr><td>${esc(p.name)}</td><td>${p.position}</td><td>${p.team}</td><td><button type="button" class="btn small" data-add="${p.element_id}" ${canAdd(p)?"":"disabled"}>Add</button></td></tr>`).join("")
-        }</tbody>${matching.length>rows.length?`<tfoot><tr><td colspan="4" class="hint">Showing ${rows.length} of ${matching.length} — search or filter by position to narrow it down.</td></tr></tfoot>`:""}`;
+    function renderPickFields(){
+      formCats.filter(c=>c.type==="player_pick").forEach(c=>{
+        const p=playerById[catPlayer[c.id]];
+        $(`[data-pick="${c.id}"]`).innerHTML=p
+          ?`${esc(p.name)}<span class="sub">${p.position} · ${esc(clubName[p.team]||p.team)}</span>`
+          :`<span class="ph">Choose a ${c.position_filter==="GKP"?"goalkeeper":"player"}…</span>`;
+      });
     }
-    $("#posFilter").addEventListener("click",e=>{
-      const b=e.target.closest("[data-pos]");if(!b)return;
-      posFilter=b.dataset.pos;
-      document.querySelectorAll("#posFilter [data-pos]").forEach(x=>x.classList.toggle("active",x===b));
-      renderResults();
-    });
-    panel.addEventListener("click",e=>{
-      const add=e.target.closest("[data-add]"),rem=e.target.closest("[data-remove]");
-      if(add&&canAdd(playerById[add.dataset.add])){squad.push(add.dataset.add);renderSquad();}
-      if(rem){squad=squad.filter(id=>id!==rem.dataset.remove);renderSquad();}
-    });
-    $("#squadSearch").addEventListener("input",renderResults);
 
+    // ---- the player picker popup: one player for a bet, or the whole squad ----
+    let pp=null;   // {mode:"squad"} or {mode:"cat", cat}
+    let ppPos="";
+    function openPicker(mode,cat){
+      pp={mode,cat};
+      ppPos=cat&&cat.position_filter?cat.position_filter:"";
+      $("#ppTitle").textContent=mode==="squad"?"FPL squad":cat.label_en;
+      $("#ppSearch").value="";$("#ppClub").value="";
+      $("#ppPos").style.display=cat&&cat.position_filter?"none":"";
+      document.querySelectorAll("#ppPos [data-pos]").forEach(b=>b.classList.toggle("active",b.dataset.pos===ppPos));
+      $("#ppDone").style.display=mode==="squad"?"":"none";
+      $("#pp").hidden=false;document.body.classList.add("modalopen");
+      renderPicker();
+      $("#ppList").scrollTop=0;
+      if(matchMedia("(pointer:fine)").matches)$("#ppSearch").focus();
+    }
+    function closePicker(){
+      if(!pp)return;
+      pp=null;$("#pp").hidden=true;document.body.classList.remove("modalopen");
+      renderSquad();renderPickFields();refreshErrors();
+    }
+    function renderPicker(){
+      const squadMode=pp.mode==="squad";
+      $("#ppSquad").innerHTML=squadMode?squadStatusHTML():"";
+      const f=$("#ppSearch").value.trim().toLowerCase(),club=$("#ppClub").value;
+      const list=sortedPlayers.filter(p=>(!ppPos||p.position===ppPos)&&(!club||p.team===club)
+        &&(!f||p.name.toLowerCase().includes(f)||(clubName[p.team]||"").toLowerCase().includes(f)||p.team.toLowerCase()===f));
+      const current=squadMode?null:catPlayer[pp.cat.id];
+      $("#ppList").innerHTML=list.length?list.map(p=>{
+        let cls="",act="",dis=false;
+        if(squadMode){
+          if(squad.includes(p.element_id)){cls="on";act="✓ In squad";}
+          else{const why=blockReason(p);dis=!!why;act=why||"+ Add";}
+        }else if(p.element_id===current){cls="on";act="✓ Chosen";}
+        return `<button type="button" class="pprow ${cls}" data-pp="${p.element_id}" ${dis?"disabled":""}>
+          <span class="pppos ${p.position}">${p.position}</span>
+          <span class="ppname">${esc(p.name)}<small>${esc(clubName[p.team]||p.team)}</small></span>
+          <span class="ppact">${act}</span></button>`;
+      }).join(""):`<div class="hint" style="padding:16px">No players match.</div>`;
+      $("#ppCount").textContent=`${list.length} player${list.length===1?"":"s"}`;
+    }
+    $("#ppSearch").addEventListener("input",renderPicker);
+    $("#ppClub").addEventListener("change",renderPicker);
+    $("#ppPos").addEventListener("click",e=>{
+      const b=e.target.closest("[data-pos]");if(!b)return;
+      ppPos=b.dataset.pos;
+      document.querySelectorAll("#ppPos [data-pos]").forEach(x=>x.classList.toggle("active",x===b));
+      renderPicker();
+    });
+    $("#ppList").addEventListener("click",e=>{
+      const row=e.target.closest("[data-pp]");if(!row||row.disabled)return;
+      const id=row.dataset.pp;
+      if(pp.mode==="squad"){
+        if(squad.includes(id))squad=squad.filter(x=>x!==id);
+        else if(!blockReason(playerById[id]))squad.push(id);
+        const top=$("#ppList").scrollTop;renderPicker();$("#ppList").scrollTop=top;
+      }else{catPlayer[pp.cat.id]=id;closePicker();}
+    });
+    $("#pp").addEventListener("click",e=>{if(e.target.id==="pp"||e.target.closest("[data-ppclose]"))closePicker();});
+    document.addEventListener("keydown",e=>{if(e.key==="Escape")closePicker();});
+    $("#squadOpen").addEventListener("click",()=>openPicker("squad"));
+    panel.addEventListener("click",e=>{
+      const pick=e.target.closest("[data-pick]"),rem=e.target.closest("[data-remove]");
+      if(pick)openPicker("cat",formCats.find(c=>c.id===pick.dataset.pick));
+      if(rem){squad=squad.filter(id=>id!==rem.dataset.remove);renderSquad();refreshErrors();}
+    });
+
+    // ---- reading, prefilling and checking the form ----
     function collect(){
       const errors=[],kamper={},cats={};
       currentMatches.forEach(m=>{
@@ -589,14 +689,13 @@ function scoreMatch(pred,actual){
         else kamper[m.match_id]=`${+h}-${+a}`;
       });
       formCats.forEach(c=>{
-        let v=$(`[data-cat="${c.id}"]`).value.trim();
+        if(c.type==="player_pick"){
+          if(catPlayer[c.id])cats[c.id]=catPlayer[c.id];else errors.push(c.label_en);
+          return;
+        }
+        const v=$(`[data-cat="${c.id}"]`).value.trim();
         if(!v){errors.push(c.label_en);return;}
         if(c.type==="number"&&!/^\d{1,4}$/.test(v)){errors.push(`${c.label_en} (a whole number)`);return;}
-        if(c.type==="player_pick"){
-          const p=playerByText[v.toLowerCase()];
-          if(!p||(c.position_filter&&p.position!==c.position_filter)){errors.push(`${c.label_en} (pick a ${c.position_filter==="GKP"?"goalkeeper":"player"} from the list)`);return;}
-          v=p.element_id;
-        }
         cats[c.id]=c.type==="number"?String(+v):v;
       });
       errors.push(...squadErrors());
@@ -611,12 +710,13 @@ function scoreMatch(pred,actual){
         $(`[data-score="${m.match_id}"][data-side="h"]`).value=h;$(`[data-score="${m.match_id}"][data-side="a"]`).value=a;
       });
       formCats.forEach(c=>{
-        const r=rows.find(x=>x.category_id===c.id),el=$(`[data-cat="${c.id}"]`);
-        el.value=!r?"":c.type==="player_pick"?(playerById[r.answer]?playerText(playerById[r.answer]):""):r.answer;
+        const r=rows.find(x=>x.category_id===c.id);
+        if(c.type==="player_pick"){if(r&&playerById[r.answer])catPlayer[c.id]=r.answer;else delete catPlayer[c.id];}
+        else $(`[data-cat="${c.id}"]`).value=r?r.answer:"";
       });
       const s=rows.find(x=>x.category_id==="fpl_score");
       squad=s?s.answer.split(";").filter(id=>playerById[id]):[];
-      renderSquad();
+      renderSquad();renderPickFields();refreshErrors();
       $("#fStatus").textContent=rows.length?`Loaded what ${name} submitted ${new Date(rows[0].submitted_at).toLocaleString("en-GB",{...OSLO,weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}.`:"";
     }
     const chosenName=Submit.wireNamePicker(knownNames,prefill);
@@ -629,11 +729,9 @@ function scoreMatch(pred,actual){
       return errors;
     }
     // once the list is showing, keep it in step with what's filled in
-    const refreshErrors=()=>{if($("#formErrors").innerHTML)showErrors(currentErrors());};
+    function refreshErrors(){if($("#formErrors").innerHTML)showErrors(currentErrors());}
     panel.addEventListener("input",refreshErrors);
     panel.addEventListener("change",refreshErrors);
-    panel.addEventListener("click",e=>{if(e.target.closest("[data-add],[data-remove]"))refreshErrors();});
-
 
     $("#fSubmit").addEventListener("click",async()=>{
       const name=chosenName();
@@ -651,7 +749,7 @@ function scoreMatch(pred,actual){
         :`Received, but not visible on the site yet after 5 minutes — it's probably just slow. Check the Overview tab again in a while.`;
       btn.disabled=false;
     });
-    renderSquad();
+    renderSquad();renderPickFields();
   }
 
   // ---------- History: All-time + one tab per past season ----------
