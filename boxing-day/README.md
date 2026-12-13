@@ -31,7 +31,7 @@ scripts/
   workflows/
     boxing-day-fetch-boxing-day.yml       runs fetch_boxing_day.py, 06:00 UTC Dec 25
     boxing-day-process-submission.yml     runs on every submission issue open/edit
-    boxing-day-live-results.yml           runs fetch_match_results.py every 10 min Dec 26-28, mornings Dec 27-29
+    boxing-day-live-results.yml           runs fetch_match_results.py every 10 min on Dec 26, twice Dec 27 morning
     boxing-day-archive-season.yml         runs archive_season.py, 09:00 UTC Dec 27-31 (closes once all matches are done)
 ```
 
@@ -39,8 +39,8 @@ scripts/
 
 Every data file that matters long-term (`matches.csv`, `eligible-players.csv`, `submissions.csv`, `results.csv`, `player-points.csv`) accumulates forever, keyed by a `season` column like `2026/27` - nothing is ever deleted. The only thing that resets each year is **`data/current-season.txt`**, a single line naming whichever season is currently open for submissions (or empty, between cycles):
 
-1. **Dec 25, 06:00 UTC - `fetch_boxing_day.py`** fetches the year's confirmed fixtures/eligible players - **the Premier League matches played on December 26th, and only those**; only in a year with no matches at all on the 26th does the first later day with matches stand in (in 2026: 7 matches on Saturday the 26th - the 3 on Sunday the 27th are not part of it) - writes them into the accumulating CSVs (replacing only that season's own rows, so prior seasons are untouched), regenerates the submission form, and sets `current-season.txt` to the new season string.
-2. Boxing Day happens. Rules/Overview/Edit form all filter to whatever's in `current-season.txt`, so they naturally show only this year's stuff. **Every 10 minutes from 11:07 UTC on Dec 26 - `fetch_match_results.py`** (see "Live results" below) recomputes every result from the live APIs, so Overview's standings update during the matches and a winner is named the same evening, once the last match has finished; the schedule also covers Dec 27-28 for a year where the round falls later, plus morning passes in case FPL confirms bonus points late.
+1. **Dec 25, 06:00 UTC - `fetch_boxing_day.py`** fetches the year's confirmed fixtures/eligible players - **the Premier League matches played on December 26th, and only those** (`ROUND_DATE` in the script; in 2026: 7 matches on Saturday the 26th - the 3 on Sunday the 27th are not part of it). Nothing picks another day automatically - see "Changing the date" below - writes them into the accumulating CSVs (replacing only that season's own rows, so prior seasons are untouched), regenerates the submission form, and sets `current-season.txt` to the new season string.
+2. Boxing Day happens. Rules/Overview/Edit form all filter to whatever's in `current-season.txt`, so they naturally show only this year's stuff. **Every 10 minutes from 11:07 UTC on Dec 26 - `fetch_match_results.py`** (see "Live results" below) recomputes every result from the live APIs, so Overview's standings update during the matches and a winner is named the same evening, once the last match has finished; two passes the next morning in case FPL confirms bonus points late.
 3. **09:00 UTC the morning after - `archive_season.py`** (scheduled Dec 27-31, but it does nothing until `live.json` says every match of the season has finished) clears `current-season.txt` back to empty. That's its *entire* job - it doesn't touch any other file. But since Rules/Overview/Edit form all derive their "this year" view from that one file, clearing it is enough to instantly reset all three to their pristine pre-season states (the exact same "not open yet" messages shown before step 1 ever ran) - ready for next year, with zero risk of the historical data underneath ever being touched.
 4. The season that just closed automatically gets its own **History** tab, because "past seasons" is computed as *every season present in the data other than whatever's in `current-season.txt`* - there's no separate archiving step that copies data anywhere.
 
@@ -199,6 +199,16 @@ All 4 final totals (Kriss 23, Seb 11, Simon 15, Morten 6) were recomputed from s
 Since it's unofficial, it could change or get blocked without warning; low risk for one day a year, but worth knowing.
 
 FPL's own API (`draft.premierleague.com/api/bootstrap-static`, same one used by the sibling `fpl-draft-stats` project) covers the FPL-specific bets: player/keeper points and saves, and the squad bet's live scoring.
+
+## Changing the date
+
+The round is always December 26th's matches - nothing switches to another day by itself. If the round is ever played on a different date, change it by hand in these places before Dec 25:
+
+1. `ROUND_DATE` in `scripts/fetch_boxing_day.py` (`"MM-DD"`).
+2. The submission deadline - it's hardcoded to 12:30 UTC on the 26th in three places: `DEADLINE_MONTH, DEADLINE_DAY, ...` in `scripts/process_submission.py`, `Date.UTC(calYear,11,26,12,30)` and the "on Boxing Day (26th)" text in `index.html`'s Edit form tab, and the "on the 26th" text in `scripts/generate_submission_form.py`.
+3. The day in both `cron` lines of `.github/workflows/boxing-day-live-results.yml` (the repo root's).
+
+The archive job needs no change: it runs every morning Dec 27-31 and only closes the cycle once every match has finished.
 
 ## Live results
 

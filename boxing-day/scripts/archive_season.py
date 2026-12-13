@@ -3,8 +3,8 @@
 
 Scheduled 09:00 UTC every morning Dec 27-31, but only clears once every one
 of the season's matches has finished (per data/live.json) - so it closes the
-morning after the round, including a year where there are no matches on the
-26th and the round falls on a later day. All the real data
+morning after the round - and if a match is postponed into the next days,
+it waits for that too. All the real data
 (matches.csv, eligible-players.csv, submissions.csv, results.csv,
 player-points.csv) already accumulates forever, keyed by season - this
 script never touches any of it. Its only job is clearing

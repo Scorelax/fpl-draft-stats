@@ -63,29 +63,31 @@ def replace_season_block(csv_path, header, season, new_rows):
         writer.writerows(new_rows)
 
 
+# The round is the Premier League matches played on this day (MM-DD): Boxing
+# Day, December 26th. Nothing picks another day automatically - if the round
+# is ever played on a different date, change this by hand, along with the
+# submission deadline and the live-results schedule (README: "Changing the date").
+ROUND_DATE = "12-26"
+
+
 def main():
     year = target_year()
     season = season_string(year)
-    # Boxing Day means the matches played on December 26th. Only if there are
-    # none that day does the first later day with matches stand in (the round
-    # is then pushed back as a whole - e.g. if the 26th is a Sunday-before-
-    # Christmas reshuffle). Dates are UK dates, which in December are UTC.
-    start = f"{year}-12-26"
-    end = f"{year}-12-31"
+    # Only the matches played on ROUND_DATE count - see the constant's comment.
+    # Dates are UK dates, which in December are UTC.
+    day = f"{year}-{ROUND_DATE}"
     candidates = fetch_json(
-        f"https://footballapi.pulselive.com/football/fixtures?comps=1&startDate={start}&endDate={end}&pageSize=40",
+        f"https://footballapi.pulselive.com/football/fixtures?comps=1&startDate={day}&endDate={day}&pageSize=40",
         origin="https://www.premierleague.com",
     )["content"]
-    if not candidates:
-        sys.exit(f"ERROR: no fixtures found for {start}..{end}. Has the Boxing Day round been scheduled yet?")
 
     def kickoff_date(f):
         return datetime.datetime.fromtimestamp(f["kickoff"]["millis"] / 1000, datetime.timezone.utc).date().isoformat()
 
-    day = start if any(kickoff_date(f) == start for f in candidates) else min(kickoff_date(f) for f in candidates)
     fixtures = [f for f in candidates if kickoff_date(f) == day]
-    if day != start:
-        print(f"No Premier League matches on {start} - using the first day after with matches, {day}.")
+    if not fixtures:
+        sys.exit(f"ERROR: no Premier League fixtures found on {day}. Has the round been scheduled yet? "
+                 f"If it's on another day this year, change ROUND_DATE by hand (see README).")
 
     match_rows = []
     playing_team_abbrs = set()
