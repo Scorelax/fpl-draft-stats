@@ -80,8 +80,29 @@
   a.btn:hover{opacity:.88}
   a.btn.secondary{background:var(--panel-2);border:1px solid var(--line-strong)}
 
-  input[type=text]{width:100%;max-width:340px;background:var(--panel);color:var(--text);
+  input[type=text],input[type=number],input[type=password],select{width:100%;max-width:340px;background:var(--panel);color:var(--text);
     border:1px solid var(--line-strong);border-radius:10px;padding:10px 12px;font-size:14px}
+  select{cursor:pointer}
+  button.btn{display:inline-block;background:var(--magenta);color:#fff;border:none;border-radius:10px;padding:11px 20px;
+    font-family:'Archivo',sans-serif;font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer}
+  button.btn:hover{opacity:.88}
+  button.btn:disabled{opacity:.35;cursor:default}
+  button.btn.small{padding:5px 12px;font-size:11px}
+  .formrow{display:flex;gap:16px;flex-wrap:wrap}
+  .formrow label{flex:1;min-width:200px;max-width:340px}
+  td.score{white-space:nowrap;text-align:center}
+  td.score input{width:56px;text-align:center;padding:8px 6px}
+  td.score span{margin:0 8px;color:var(--muted)}
+  .hint{font-size:12px;color:var(--muted);margin-top:2px}
+  .squadstatus{display:flex;gap:6px;flex-wrap:wrap}
+  .tag.warn{color:var(--gold);border-color:rgba(255,201,77,.45)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .chip{background:var(--panel-2);border:1px solid var(--line-strong);border-radius:100px;padding:5px 6px 5px 12px;font-size:13px}
+  .chip button{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer;margin-left:4px;line-height:1}
+  .chip button:hover{color:var(--magenta)}
+  .warnbox{border-color:rgba(255,201,77,.45)}
+  .posfilter{display:flex;gap:6px;flex-wrap:wrap}
+  .scrollbox{max-height:420px;overflow-y:auto}
 
   footer{border-top:1px solid var(--line);margin-top:20px;padding:24px 0 50px;color:var(--muted);font-size:12.5px}
 </style>
@@ -119,6 +140,7 @@
 
 <footer><div class="wrap">Boxing Day · loaded from <b>data/matches.csv</b> + <b>data/categories.csv</b> + <b>data/eligible-players.csv</b> + <b>data/submissions.csv</b> + <b>data/results.csv</b> + <b>data/player-points.csv</b> + <b>data/current-season.txt</b></div></footer>
 
+<script src="../submit-client.js"></script>
 <script>
 "use strict";
 function parseCSV(txt){
@@ -166,7 +188,6 @@ function parseKickoff(label){
   return new Date(Date.UTC(+m[3],mon,+m[1],+m[4]-bst,+m[5]));
 }
 const TYPE_LABEL={match_score:"score",number:"number",team_pick:"team",match_pick:"match",player_pick:"player",fpl_squad:"squad"};
-const GH_REPO="Scorelax/fpl-draft-stats";
 
 function scoreMatch(pred,actual){
   if(pred===actual)return 3;
@@ -414,53 +435,228 @@ function scoreMatch(pred,actual){
   // ---------- tab: Overview (current season, submissions + live points) ----------
   document.getElementById("panel-overview").innerHTML=renderSeasonHTML(computeSeasonScoring(currentSeason));
 
-  // ---------- tab: Edit form ----------
+  // ---------- tab: Edit form (the submission form itself) ----------
+  // Same rules as scripts/process_submission.py, which re-checks everything on GitHub.
+  const SQUAD_RULES={GKP:[1,1],DEF:[3,5],MID:[3,5],FWD:[1,3]},SQUAD_SIZE=11,MAX_PER_CLUB=3;
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const formCats=categories.filter(c=>c.id!=="kamper"&&c.id!=="fpl_score"&&inSeason(c,currentSeason));
+  const teamNames=[...new Set(currentMatches.flatMap(m=>[m.home_team,m.away_team]))].sort();
+  const playerById=Object.fromEntries(currentPlayers.map(p=>[p.element_id,p]));
+  const playerText=p=>`${p.name} (${p.team})`;
+  const playerByText=Object.fromEntries(currentPlayers.map(p=>[playerText(p).toLowerCase(),p]));
+  const kickoffOslo=m=>{const d=parseKickoff(m.kickoff);return d?d.toLocaleString("en-GB",{...OSLO,weekday:"short",hour:"2-digit",minute:"2-digit"}):m.kickoff;};
+  const calYear=currentSeason?+currentSeason.split("/")[0]:null;
+  const deadline=calYear?new Date(Date.UTC(calYear,11,26,12,30)):null;   // 13:30 Norwegian time
+  const closed=deadline?new Date()>deadline:false;
+  let squad=[];
+
+  function catInput(c){
+    const a=`data-cat="${c.id}"`;
+    if(c.type==="number")return `<input type="number" min="0" step="1" inputmode="numeric" ${a}>`;
+    if(c.type==="team_pick")return `<select ${a}><option value="">Choose a team…</option>${teamNames.map(t=>`<option>${esc(t)}</option>`).join("")}</select>`;
+    if(c.type==="match_pick")return `<select ${a}><option value="">Choose a match…</option>${currentMatches.map(m=>`<option value="${m.match_id}">${m.home_abbr} vs ${m.away_abbr}</option>`).join("")}</select>`;
+    if(c.type==="player_pick")return `<input type="text" list="dl-${c.position_filter||"ALL"}" placeholder="Start typing a name…" ${a}>`;
+    return `<input type="text" ${a}>`;
+  }
+
   function renderEdit(){
     if(!currentMatches.length){
-      return `<div class="rec"><div class="cap">Edit form</div><div class="det">Form will become available December 25th.</div></div>`;
+      return `<div class="rec"><div class="cap">Edit form</div><div class="det">The form opens on December 25th, once the Boxing Day fixtures are confirmed.</div></div>`;
     }
-    const calYear=+currentSeason.split("/")[0];
-    const deadline=new Date(Date.UTC(calYear,11,26,12,30));
-    const closed=new Date()>deadline;
-    const submitUrl=`https://github.com/${GH_REPO}/issues/new?template=boxing-day-submission.yml&labels=boxing-day-submission`;
-    const editUrl=`https://github.com/${GH_REPO}/issues?q=${encodeURIComponent("is:issue label:boxing-day-submission author:@me")}`;
-
-    let html=`<div class="rec"><div class="cap">Deadline</div><div class="det">Submissions close at 13:30 (Norwegian time) on December 26th.${closed?' <b>That deadline has passed — submissions are now closed.</b>':''}</div></div>`;
-
-    if(!closed){
-      html+=`
-        <div class="rec">
-          <div class="cap">Haven't submitted yet?</div>
-          <div class="det">Opens GitHub's "New issue" page, pre-filled with every match and bet for this year.</div>
-          <a class="btn" href="${submitUrl}">Submit your sheet</a>
-        </div>
-        <div class="rec">
-          <div class="cap">Already submitted?</div>
-          <div class="det">Takes you straight to your own submission (you'll need to be logged into GitHub) — edit it there and it's automatically re-checked.</div>
-          <a class="btn secondary" href="${editUrl}">Edit your submission</a>
-        </div>`;
+    let html=`<div class="rec"><div class="cap">Deadline</div><div class="det">Submissions close at 13:30 (Norwegian time) on December 26th.${closed?' <b>That deadline has passed — submissions are now closed.</b>':' You can submit again as many times as you like before then; the latest one counts.'}</div></div>`;
+    if(closed)return html;
+    if(!Submit.configured()){
+      html+=`<div class="rec"><div class="cap">Not switched on yet</div><div class="det">Sending the form from this page hasn't been set up yet — you can fill it in, but not submit it.</div></div>`;
     }
-
+    const datalist=(id,list)=>`<datalist id="dl-${id}">${list.map(p=>`<option value="${esc(playerText(p))}">`).join("")}</datalist>`;
     html+=`
-      <div class="subhead" style="margin-top:28px">Eligible players</div>
-      <div class="det" style="color:var(--muted);margin-bottom:14px">Use the exact "Full Name (CLUB)" spelling shown here when filling in the form.</div>
-      <input type="text" id="playerFilter" placeholder="Filter by name or club…" style="margin-bottom:14px">
-      <div class="tablewrap"><table id="playersTable"></table></div>`;
+      ${datalist("ALL",currentPlayers)}${datalist("GKP",currentPlayers.filter(p=>p.position==="GKP"))}
+      <section class="block">
+        <div class="head"><h2 class="disp">Who are you?</h2></div>
+        <div class="formrow">
+          <label><div class="det">Name</div><select id="fName"><option value="">${Submit.configured()?"Loading names…":"—"}</option></select></label>
+          <label><div class="det">Your code</div><input type="password" id="fCode" autocomplete="off" placeholder="The code you got"></label>
+        </div>
+        <div class="det" style="color:var(--muted);margin-top:8px">Picking your name fills in whatever you've already submitted, so you only change what you want to.</div>
+      </section>
+      <section class="block">
+        <div class="head"><h2 class="disp">Matches</h2></div>
+        <div class="det" style="color:var(--muted);margin-bottom:12px">3 points for the exact score, 1 for the right result (win/draw/loss).</div>
+        <div class="tablewrap"><table>
+          <thead><tr><th>Kickoff</th><th style="text-align:right">Home</th><th style="text-align:center">Score</th><th>Away</th></tr></thead>
+          <tbody>${currentMatches.map(m=>`<tr><td>${kickoffOslo(m)}</td><td style="text-align:right">${esc(m.home_team)}</td>
+            <td class="score"><input type="number" min="0" max="20" inputmode="numeric" data-score="${m.match_id}" data-side="h"><span>–</span><input type="number" min="0" max="20" inputmode="numeric" data-score="${m.match_id}" data-side="a"></td>
+            <td>${esc(m.away_team)}</td></tr>`).join("")}</tbody>
+        </table></div>
+      </section>
+      <section class="block">
+        <div class="head"><h2 class="disp">Bets</h2></div>
+        <div class="tablewrap"><table>
+          <thead><tr><th>Category</th><th>Points</th><th>Your answer</th></tr></thead>
+          <tbody>${formCats.map(c=>`<tr><td>${esc(c.label_en)}<div class="hint">${esc(c.notes)}</div></td><td>${c.points}</td><td>${catInput(c)}</td></tr>`).join("")}</tbody>
+        </table></div>
+      </section>
+      <section class="block">
+        <div class="head"><h2 class="disp">FPL squad</h2></div>
+        <div class="det" style="color:var(--muted);margin-bottom:12px">11 players from the clubs playing on Boxing Day: 1 GK · 3–5 DEF · 3–5 MID · 1–3 FWD · max ${MAX_PER_CLUB} from one club. Their combined FPL points that day is your squad score.</div>
+        <div id="squadStatus"></div>
+        <div id="squadList"></div>
+        <div class="det" id="squadFull" style="display:none;margin-top:14px;color:var(--mint)">✓ Squad complete — remove a player above to swap someone in.</div>
+        <div class="posfilter" id="posFilter" style="margin-top:14px">${["","GKP","DEF","MID","FWD"].map(p=>`<button type="button" class="tab small${p?"":" active"}" data-pos="${p}">${p||"All"}</button>`).join("")}</div>
+        <input type="text" id="squadSearch" placeholder="Search players by name or club…" style="margin:10px 0">
+        <div class="tablewrap scrollbox" id="squadResultsWrap"><table id="squadResults"></table></div>
+      </section>
+      <section class="block">
+        <div id="formErrors"></div>
+        <button class="btn" id="fSubmit" type="button" ${Submit.configured()?"":"disabled"}>Submit</button>
+        <div id="fStatus" class="det" style="margin-top:12px"></div>
+      </section>`;
     return html;
   }
   document.getElementById("panel-edit").innerHTML=renderEdit();
 
-  if(currentPlayers.length){
-    const renderPlayers=(filter="")=>{
-      const f=filter.trim().toLowerCase();
-      const rows=currentPlayers.filter(p=>!f||p.name.toLowerCase().includes(f)||p.team.toLowerCase().includes(f));
-      document.getElementById("playersTable").innerHTML=`
-        <thead><tr><th>Name</th><th>Position</th><th>Club</th></tr></thead>
-        <tbody>${rows.map(p=>`<tr><td>${p.name} (${p.team})</td><td>${p.position}</td><td>${p.team}</td></tr>`).join("")}</tbody>`;
-    };
-    renderPlayers();
-    const filterInput=document.getElementById("playerFilter");
-    if(filterInput)filterInput.oninput=e=>renderPlayers(e.target.value);
+  if(currentMatches.length&&!closed){
+    const $=s=>document.querySelector(s);
+    const panel=document.getElementById("panel-edit");
+
+    function squadCounts(){
+      const pos={},club={};
+      squad.forEach(id=>{const p=playerById[id];pos[p.position]=(pos[p.position]||0)+1;club[p.team]=(club[p.team]||0)+1;});
+      return{pos,club};
+    }
+    function squadErrors(){
+      const{pos,club}=squadCounts(),errs=[];
+      if(squad.length!==SQUAD_SIZE)errs.push(`Squad: ${squad.length} of ${SQUAD_SIZE} players picked`);
+      Object.entries(SQUAD_RULES).forEach(([p,[lo,hi]])=>{const n=pos[p]||0;if(n<lo||n>hi)errs.push(`Squad: ${lo===hi?lo:`${lo}–${hi}`} ${p} needed, you have ${n}`);});
+      Object.entries(club).forEach(([c,n])=>{if(n>MAX_PER_CLUB)errs.push(`Squad: ${n} players from ${c} (max ${MAX_PER_CLUB})`);});
+      return errs;
+    }
+    function canAdd(p){
+      const{pos,club}=squadCounts();
+      if(squad.includes(p.element_id))return false;
+      if(squad.length>=SQUAD_SIZE)return false;
+      if((pos[p.position]||0)>=SQUAD_RULES[p.position][1])return false;
+      if((club[p.team]||0)>=MAX_PER_CLUB)return false;
+      // keep room for the positions that still need their minimum
+      const free=SQUAD_SIZE-squad.length-1;
+      const stillNeeded=Object.entries(SQUAD_RULES).reduce((s,[q,[lo]])=>s+Math.max(0,lo-(pos[q]||0)-(q===p.position?1:0)),0);
+      return stillNeeded<=free;
+    }
+    function renderSquad(){
+      const{pos}=squadCounts();
+      $("#squadStatus").innerHTML=`<div class="squadstatus">${Object.entries(SQUAD_RULES).map(([p,[lo,hi]])=>{
+        const n=pos[p]||0;return `<span class="tag ${n>=lo&&n<=hi?"":"warn"}">${p} ${n}${lo===hi?"":` (${lo}–${hi})`}</span>`;}).join(" ")}
+        <span class="tag ${squad.length===SQUAD_SIZE?"":"warn"}">${squad.length}/${SQUAD_SIZE} players</span></div>`;
+      const order=["GKP","DEF","MID","FWD"];
+      const picked=squad.map(id=>playerById[id]).sort((a,b)=>order.indexOf(a.position)-order.indexOf(b.position)||a.name.localeCompare(b.name));
+      $("#squadList").innerHTML=picked.length?`<div class="chips">${picked.map(p=>`<span class="chip">${p.position} · ${esc(playerText(p))} <button type="button" data-remove="${p.element_id}" aria-label="Remove">×</button></span>`).join("")}</div>`:"";
+      renderResults();
+    }
+    let posFilter="";
+    const POS_ORDER=["GKP","DEF","MID","FWD"];
+    const sortedPlayers=[...currentPlayers].sort((a,b)=>POS_ORDER.indexOf(a.position)-POS_ORDER.indexOf(b.position)||a.team.localeCompare(b.team)||a.name.localeCompare(b.name));
+    function renderResults(){
+      const full=squad.length>=SQUAD_SIZE;
+      ["#posFilter","#squadSearch","#squadResultsWrap"].forEach(sel=>$(sel).style.display=full?"none":"");
+      $("#squadFull").style.display=full?"":"none";
+      if(full){$("#squadResults").innerHTML="";return;}
+      const f=$("#squadSearch").value.trim().toLowerCase();
+      const matching=sortedPlayers.filter(p=>!squad.includes(p.element_id)&&(!posFilter||p.position===posFilter)&&(!f||playerText(p).toLowerCase().includes(f)));
+      const rows=matching.slice(0,60);
+      $("#squadResults").innerHTML=`<thead><tr><th>Player</th><th>Pos</th><th>Club</th><th></th></tr></thead><tbody>${
+        rows.map(p=>`<tr><td>${esc(p.name)}</td><td>${p.position}</td><td>${p.team}</td><td><button type="button" class="btn small" data-add="${p.element_id}" ${canAdd(p)?"":"disabled"}>Add</button></td></tr>`).join("")
+        }</tbody>${matching.length>rows.length?`<tfoot><tr><td colspan="4" class="hint">Showing ${rows.length} of ${matching.length} — search or filter by position to narrow it down.</td></tr></tfoot>`:""}`;
+    }
+    $("#posFilter").addEventListener("click",e=>{
+      const b=e.target.closest("[data-pos]");if(!b)return;
+      posFilter=b.dataset.pos;
+      document.querySelectorAll("#posFilter [data-pos]").forEach(x=>x.classList.toggle("active",x===b));
+      renderResults();
+    });
+    panel.addEventListener("click",e=>{
+      const add=e.target.closest("[data-add]"),rem=e.target.closest("[data-remove]");
+      if(add&&canAdd(playerById[add.dataset.add])){squad.push(add.dataset.add);renderSquad();}
+      if(rem){squad=squad.filter(id=>id!==rem.dataset.remove);renderSquad();}
+    });
+    $("#squadSearch").addEventListener("input",renderResults);
+
+    function collect(){
+      const errors=[],kamper={},cats={};
+      currentMatches.forEach(m=>{
+        const h=$(`[data-score="${m.match_id}"][data-side="h"]`).value,a=$(`[data-score="${m.match_id}"][data-side="a"]`).value;
+        if(!/^\d{1,2}$/.test(h)||!/^\d{1,2}$/.test(a))errors.push(`Score for ${m.home_abbr} vs ${m.away_abbr}`);
+        else kamper[m.match_id]=`${+h}-${+a}`;
+      });
+      formCats.forEach(c=>{
+        let v=$(`[data-cat="${c.id}"]`).value.trim();
+        if(!v){errors.push(c.label_en);return;}
+        if(c.type==="number"&&!/^\d{1,4}$/.test(v)){errors.push(`${c.label_en} (a whole number)`);return;}
+        if(c.type==="player_pick"){
+          const p=playerByText[v.toLowerCase()];
+          if(!p||(c.position_filter&&p.position!==c.position_filter)){errors.push(`${c.label_en} (pick a ${c.position_filter==="GKP"?"goalkeeper":"player"} from the list)`);return;}
+          v=p.element_id;
+        }
+        cats[c.id]=c.type==="number"?String(+v):v;
+      });
+      errors.push(...squadErrors());
+      return{answers:{kamper,cats,squad:[...squad]},errors};
+    }
+
+    // picking your name loads your latest submission, so editing means changing just what you want
+    function prefill(name){
+      const rows=submissions.filter(r=>r.season===currentSeason&&r.player_name===name);
+      currentMatches.forEach(m=>{
+        const r=rows.find(x=>x.category_id==="kamper"&&x.ref_id===m.match_id),[h,a]=r?r.answer.split("-"):["",""];
+        $(`[data-score="${m.match_id}"][data-side="h"]`).value=h;$(`[data-score="${m.match_id}"][data-side="a"]`).value=a;
+      });
+      formCats.forEach(c=>{
+        const r=rows.find(x=>x.category_id===c.id),el=$(`[data-cat="${c.id}"]`);
+        el.value=!r?"":c.type==="player_pick"?(playerById[r.answer]?playerText(playerById[r.answer]):""):r.answer;
+      });
+      const s=rows.find(x=>x.category_id==="fpl_score");
+      squad=s?s.answer.split(";").filter(id=>playerById[id]):[];
+      renderSquad();
+      $("#fStatus").textContent=rows.length?`Loaded what ${name} submitted ${new Date(rows[0].submitted_at).toLocaleString("en-GB",{...OSLO,weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}.`:"";
+    }
+    $("#fName").addEventListener("change",e=>{if(e.target.value)prefill(e.target.value);});
+    function showErrors(errors){
+      $("#formErrors").innerHTML=errors.length?`<div class="rec warnbox"><div class="cap">Still missing</div><div class="det">${errors.map(esc).join("<br>")}</div></div>`:"";
+    }
+    function currentErrors(){
+      const{errors}=collect();
+      if(!$("#fCode").value.trim())errors.unshift("Your code");
+      if(!$("#fName").value)errors.unshift("Your name");
+      return errors;
+    }
+    // once the list is showing, keep it in step with what's filled in
+    const refreshErrors=()=>{if($("#formErrors").innerHTML)showErrors(currentErrors());};
+    panel.addEventListener("input",refreshErrors);
+    panel.addEventListener("change",refreshErrors);
+    panel.addEventListener("click",e=>{if(e.target.closest("[data-add],[data-remove]"))refreshErrors();});
+
+    if(Submit.configured()){
+      Submit.players().then(names=>{
+        $("#fName").innerHTML=`<option value="">Choose your name…</option>`+names.map(n=>`<option>${esc(n)}</option>`).join("");
+      }).catch(err=>{$("#fName").innerHTML=`<option value="">Couldn't load names</option>`;console.warn(err);});
+    }
+
+    $("#fSubmit").addEventListener("click",async()=>{
+      const name=$("#fName").value,code=$("#fCode").value.trim();
+      const{answers}=collect(),errors=currentErrors();
+      showErrors(errors);
+      if(errors.length)return;
+      const btn=$("#fSubmit"),status=$("#fStatus");
+      btn.disabled=true;status.textContent="Sending…";
+      const r=await Submit.send("boxing-day",name,code,answers);
+      if(!r.ok){status.innerHTML=`<b>Not sent:</b> ${esc(r.error||"unknown error")}`;btn.disabled=false;return;}
+      status.textContent=`Received, ${r.player}! Saving it now — this usually takes a minute or two…`;
+      const saved=await Submit.waitFor("data/submissions.csv",t=>parseCSV(t).some(x=>x.season===currentSeason&&x.player_name===r.player&&x.submitted_at===r.submitted_at));
+      status.innerHTML=saved
+        ?`<b>✓ Saved.</b> Refresh the page to see it on the Overview tab. Want to change something? Just submit again before the deadline.`
+        :`Received, but not visible on the site yet after 5 minutes — it's probably just slow. Check the Overview tab again in a while.`;
+      btn.disabled=false;
+    });
+    renderSquad();
   }
 
   // ---------- History: All-time + one tab per past season ----------

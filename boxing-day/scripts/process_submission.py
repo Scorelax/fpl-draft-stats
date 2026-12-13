@@ -1,13 +1,27 @@
 #!/usr/bin/env python3
-"""Parse a Boxing Day submission issue, validate it, and (if valid) write
-its rows into data/submissions.csv - or comment back explaining exactly
-what's wrong so the submitter can fix it; editing the issue re-triggers
-this same check.
+"""Validate a Boxing Day submission from the site's form and record it in
+data/submissions.csv.
 
-Run by .github/workflows/process-submission.yml on issue open/edit. Uses
-`gh` (pre-authenticated inside Actions via GH_TOKEN) for comments/labels,
-and plain git for the commit - both already have everything they need
-from the workflow's default GITHUB_TOKEN, no extra secrets required.
+The page posts to the Google Apps Script receiver (apps-script/Code.gs),
+which checks the player's code and fires a `boxing-day-submission`
+repository_dispatch event; .github/workflows/submissions.yml then runs this.
+The payload (github.event.client_payload):
+
+  {"player": "Kriss", "submitted_at": "2026-12-20T10:00:00.000Z",
+   "answers": {"kamper": {"<match_id>": "2-1", ...},
+               "cats": {"<category_id>": "<answer>", ...},
+               "squad": ["<element_id>", ... 11 of them]}}
+
+with each category answer in the form submissions.csv stores it: a whole
+number, a team name, a match_id, or an element_id. The page checks all of
+this before sending; this is the authoritative check. A rejected submission
+fails the workflow run (GitHub emails the repo owner) and records nothing.
+
+Submitting again replaces that player's earlier answers for the season, so
+anyone can change their answers until the deadline.
+
+Local test: python scripts/process_submission.py payload.json
+Set DRY_RUN=1 (or "dry_run": true in the payload) to validate without writing.
 """
 import csv
 import json
@@ -15,13 +29,12 @@ import os
 import re
 import subprocess
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
-SUBMISSION_LABEL = "boxing-day-submission"
-RECORDED_LABEL = "recorded"
 
 SQUAD_SIZE = 11
 SQUAD_RULES = {"GKP": (1, 1), "DEF": (3, 5), "MID": (3, 5), "FWD": (1, 3)}
@@ -29,6 +42,8 @@ MAX_PER_CLUB = 3
 
 # 13:30 Norwegian time on Boxing Day == 12:30 UTC (Norway is on CET, UTC+1, in December)
 DEADLINE_MONTH, DEADLINE_DAY, DEADLINE_HOUR, DEADLINE_MINUTE = 12, 26, 12, 30
+
+HEADER = ["season", "player_name", "submitted_at", "category_id", "ref_id", "answer", "issue_number", "override_points"]
 
 
 def read_csv(path):
@@ -38,185 +53,146 @@ def read_csv(path):
         return list(csv.DictReader(f))
 
 
-def gh(*args):
-    return subprocess.run(["gh", *args], capture_output=True, text=True)
+def load_payload():
+    if len(sys.argv) > 1:
+        return json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+    return event["client_payload"]
 
 
-def comment(issue_number, body):
-    gh("issue", "comment", issue_number, "--body", body)
-
-
-def parse_issue_body(body):
-    """### <label incl. [[key]]>\n\n<value>\n\n... -> {key: value}"""
-    answers = {}
-    for sec in re.split(r"(?m)^### ", body)[1:]:
-        lines = sec.split("\n", 1)
-        label = lines[0].strip()
-        value = (lines[1] if len(lines) > 1 else "").strip()
-        m = re.search(r"\[\[([^\]]+)\]\]", label)
-        if not m:
-            continue
-        answers[m.group(1)] = "" if value == "_No response_" else value
-    return answers
-
-
-def main():
-    issue_number = os.environ["ISSUE_NUMBER"]
-
-    res = gh("issue", "view", issue_number, "--json", "body,labels")
-    if res.returncode != 0:
-        sys.exit(f"Couldn't fetch issue #{issue_number}: {res.stderr}")
-    issue = json.loads(res.stdout)
-    if not any(l["name"] == SUBMISSION_LABEL for l in issue["labels"]):
-        print(f"Issue #{issue_number} doesn't have the '{SUBMISSION_LABEL}' label - ignoring.")
-        return
-
-    current_season_file = DATA / "current-season.txt"
-    season = current_season_file.read_text(encoding="utf-8").strip() if current_season_file.exists() else ""
+def validate(payload):
+    """-> (season, player, submitted_at, rows) or exits with every problem found."""
+    season = (DATA / "current-season.txt").read_text(encoding="utf-8").strip() \
+        if (DATA / "current-season.txt").exists() else ""
     if not season:
-        comment(issue_number, "Submissions aren't open right now (no season is currently active). Try again closer to Boxing Day.")
-        return
-
+        sys.exit("REJECTED: no Boxing Day season is open.")
     matches = [m for m in read_csv(DATA / "matches.csv") if m["season"] == season]
+    players = [p for p in read_csv(DATA / "eligible-players.csv") if p["season"] == season]
     # a category with last_season set was retired after that season
     categories = [c for c in read_csv(DATA / "categories.csv")
                   if not c.get("last_season") or season <= c["last_season"]]
-    players = [p for p in read_csv(DATA / "eligible-players.csv") if p["season"] == season]
     if not matches or not players:
-        comment(issue_number, "Submissions aren't open yet for this year (fixtures/eligible players haven't been fetched). Try again closer to Boxing Day.")
-        return
+        sys.exit(f"REJECTED: {season}'s fixtures/eligible players haven't been fetched.")
 
-    deadline_year = int(season.split("/")[0])
-    deadline = datetime(deadline_year, DEADLINE_MONTH, DEADLINE_DAY, DEADLINE_HOUR, DEADLINE_MINUTE, tzinfo=timezone.utc)
-    if datetime.now(timezone.utc) > deadline:
-        comment(issue_number, "Submissions closed at 13:30 (Norwegian time) on December 26th - this entry can no longer be recorded or changed. Whatever was recorded before the deadline stands.")
-        return
-
-    answers = parse_issue_body(issue["body"] or "")
+    player = str(payload.get("player", "")).strip()
+    submitted_at = str(payload.get("submitted_at", ""))
+    answers = payload.get("answers") or {}
     errors = []
+    if not player:
+        errors.append("missing player name")
+    try:
+        when = datetime.fromisoformat(submitted_at.replace("Z", "+00:00"))
+    except ValueError:
+        sys.exit(f"REJECTED: bad submitted_at {submitted_at!r}.")
+    deadline = datetime(int(season[:4]), DEADLINE_MONTH, DEADLINE_DAY, DEADLINE_HOUR, DEADLINE_MINUTE, tzinfo=timezone.utc)
+    if when > deadline:
+        sys.exit(f"REJECTED: {player} submitted at {submitted_at}, after the deadline (13:30 Norwegian time, Dec 26).")
 
-    player_name = answers.get("player_name", "").strip()
-    if not player_name:
-        errors.append("Missing your name.")
-
-    score_rows = []
+    rows = []
+    scores = answers.get("kamper") or {}
     for m in matches:
-        v = answers.get(f'kamper:{m["match_id"]}', "").strip()
-        mo = re.fullmatch(r"(\d+)\s*-\s*(\d+)", v)
+        v = str(scores.get(m["match_id"], "")).strip()
+        mo = re.fullmatch(r"(\d{1,2})-(\d{1,2})", v)
         if not mo:
-            errors.append(f'Bad or missing score for {m["home_team"]} vs {m["away_team"]} (got "{v}", expected e.g. "2-1").')
+            errors.append(f'score for {m["home_team"]} vs {m["away_team"]}: got "{v}", expected e.g. "2-1"')
             continue
-        score_rows.append((m["match_id"], f"{mo.group(1)}-{mo.group(2)}"))
+        rows.append(("kamper", m["match_id"], f"{int(mo.group(1))}-{int(mo.group(2))}"))
 
-    by_name_team = {(p["name"].strip().lower(), p["team"].strip().upper()): p for p in players}
+    by_id = {p["element_id"]: p for p in players}
     team_names = {m["home_team"] for m in matches} | {m["away_team"] for m in matches}
-    match_by_label = {f'{m["home_abbr"]} vs {m["away_abbr"]}': m["match_id"] for m in matches}
-
-    def lookup_player(text, position_filter=None):
-        text = text.strip()
-        mo = re.fullmatch(r"(.+?)\s*\(([^)]+)\)", text)
-        if not mo:
-            return None, f'"{text}" isn\'t in the "Full Name (CLUB)" format'
-        name, team = mo.group(1).strip().lower(), mo.group(2).strip().upper()
-        p = by_name_team.get((name, team))
-        if not p:
-            return None, f'couldn\'t find "{text}" in the eligible-players list - check spelling/club against the site'
-        if position_filter and p["position"] != position_filter:
-            return None, f'"{text}" is a {p["position"]}, not a {position_filter}'
-        return p, None
-
-    cat_rows = []
+    match_ids = {m["match_id"] for m in matches}
+    cats = answers.get("cats") or {}
     for c in categories:
         if c["id"] in ("kamper", "fpl_score"):
             continue
-        v = answers.get(f'cat:{c["id"]}', "").strip()
+        v = str(cats.get(c["id"], "")).strip()
+        label = c["label_en"]
         if not v:
-            errors.append(f'Missing answer for "{c["label_en"]}".')
-            continue
-        if c["type"] == "number":
-            if not re.fullmatch(r"\d+", v):
-                errors.append(f'"{c["label_en"]}" must be a whole number (got "{v}").')
-                continue
-            cat_rows.append((c["id"], "", v))
-        elif c["type"] == "team_pick":
-            if v not in team_names:
-                errors.append(f'"{v}" isn\'t one of this year\'s playing teams (for "{c["label_en"]}").')
-                continue
-            cat_rows.append((c["id"], "", v))
-        elif c["type"] == "match_pick":
-            mid = match_by_label.get(v)
-            if not mid:
-                errors.append(f'"{v}" isn\'t one of this year\'s matches (for "{c["label_en"]}").')
-                continue
-            cat_rows.append((c["id"], "", mid))
-        elif c["type"] == "player_pick":
-            p, err = lookup_player(v, c.get("position_filter") or None)
-            if err:
-                errors.append(f'{err} (for "{c["label_en"]}").')
-                continue
-            cat_rows.append((c["id"], "", p["element_id"]))
-
-    squad_lines = [l.strip() for l in answers.get("squad", "").strip().splitlines() if l.strip()]
-    squad_ids = []
-    for line in squad_lines:
-        p, err = lookup_player(line)
-        if err:
-            errors.append(f"Squad: {err}.")
-            continue
-        squad_ids.append(p["element_id"])
-
-    if not errors:
-        if len(squad_ids) != SQUAD_SIZE or len(set(squad_ids)) != SQUAD_SIZE:
-            errors.append(f"Squad must be exactly {SQUAD_SIZE} distinct players (found {len(squad_ids)}, {len(set(squad_ids))} distinct).")
+            errors.append(f'missing answer for "{label}"')
+        elif c["type"] == "number" and not re.fullmatch(r"\d{1,4}", v):
+            errors.append(f'"{label}" must be a whole number (got "{v}")')
+        elif c["type"] == "team_pick" and v not in team_names:
+            errors.append(f'"{v}" isn\'t one of this year\'s teams (for "{label}")')
+        elif c["type"] == "match_pick" and v not in match_ids:
+            errors.append(f'"{v}" isn\'t one of this year\'s matches (for "{label}")')
+        elif c["type"] == "player_pick" and v not in by_id:
+            errors.append(f'player {v} isn\'t eligible this year (for "{label}")')
+        elif c["type"] == "player_pick" and c.get("position_filter") and by_id[v]["position"] != c["position_filter"]:
+            errors.append(f'{by_id[v]["name"]} is a {by_id[v]["position"]}, not a {c["position_filter"]} (for "{label}")')
         else:
-            by_id = {p["element_id"]: p for p in players}
-            pos_count, team_count = {}, {}
-            for pid in squad_ids:
-                p = by_id[pid]
-                pos_count[p["position"]] = pos_count.get(p["position"], 0) + 1
-                team_count[p["team"]] = team_count.get(p["team"], 0) + 1
-            for pos, (lo, hi) in SQUAD_RULES.items():
-                n = pos_count.get(pos, 0)
-                if not (lo <= n <= hi):
-                    errors.append(f"Squad needs {lo}-{hi} {pos}, got {n}.")
-            for team, n in team_count.items():
-                if n > MAX_PER_CLUB:
-                    errors.append(f"Too many players from {team} (max {MAX_PER_CLUB}, got {n}).")
+            rows.append((c["id"], "", str(int(v)) if c["type"] == "number" else v))
+
+    squad = [str(x) for x in (answers.get("squad") or [])]
+    unknown = [x for x in squad if x not in by_id]
+    if unknown:
+        errors.append(f"squad: players not eligible this year: {', '.join(unknown)}")
+    elif len(squad) != SQUAD_SIZE or len(set(squad)) != SQUAD_SIZE:
+        errors.append(f"squad must be exactly {SQUAD_SIZE} different players (got {len(squad)}, {len(set(squad))} different)")
+    else:
+        pos_count, club_count = {}, {}
+        for pid in squad:
+            p = by_id[pid]
+            pos_count[p["position"]] = pos_count.get(p["position"], 0) + 1
+            club_count[p["team"]] = club_count.get(p["team"], 0) + 1
+        for pos, (lo, hi) in SQUAD_RULES.items():
+            if not lo <= pos_count.get(pos, 0) <= hi:
+                errors.append(f"squad needs {lo}-{hi} {pos}, got {pos_count.get(pos, 0)}")
+        for club, n in club_count.items():
+            if n > MAX_PER_CLUB:
+                errors.append(f"squad has {n} players from {club} (max {MAX_PER_CLUB})")
+    rows.append(("fpl_score", "", ";".join(squad)))
 
     if errors:
-        body = "Couldn't record this submission yet:\n\n" + "\n".join(f"- {e}" for e in errors) + \
-               "\n\nEdit this issue to fix them - it'll be re-checked automatically."
-        comment(issue_number, body)
-        gh("issue", "edit", issue_number, "--remove-label", RECORDED_LABEL)
+        sys.exit(f"REJECTED submission from {player or '?'}:\n" + "\n".join(f"  - {e}" for e in errors))
+    return season, player, submitted_at, rows
+
+
+def write(season, player, submitted_at, rows):
+    """Replace this player's rows for the season with the new ones."""
+    path = DATA / "submissions.csv"
+    kept = [r for r in read_csv(path) if not (r["season"] == season and r["player_name"] == player)]
+    new = [dict(zip(HEADER, [season, player, submitted_at, cid, ref, ans, "web", ""])) for cid, ref, ans in rows]
+    with path.open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=HEADER, lineterminator="\n")
+        w.writeheader()
+        w.writerows([{h: r.get(h, "") for h in HEADER} for r in kept] + new)
+
+
+def git(*args, check=True):
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=check)
+
+
+def main():
+    payload = load_payload()
+    dry = os.environ.get("DRY_RUN") == "1" or payload.get("dry_run") is True
+    season, player, submitted_at, rows = validate(payload)
+    print(f"Valid: {player}, {season}, {len(rows)} answers, submitted {submitted_at}.")
+    if dry:
+        print("Dry run - nothing written.")
         return
 
-    now = datetime.now(timezone.utc).isoformat()
-    new_rows = [[season, player_name, now, "kamper", mid, score, issue_number, ""] for mid, score in score_rows]
-    new_rows += [[season, player_name, now, cid, ref, ans, issue_number, ""] for cid, ref, ans in cat_rows]
-    new_rows.append([season, player_name, now, "fpl_score", "", ";".join(squad_ids), issue_number, ""])
-
-    sub_path = DATA / "submissions.csv"
-    header = ["season", "player_name", "submitted_at", "category_id", "ref_id", "answer", "issue_number", "override_points"]
-    existing = read_csv(sub_path)
-    kept = [[r.get(h, "") for h in header] for r in existing if r.get("issue_number") != issue_number]
-    all_rows = kept + [[str(c) for c in row] for row in new_rows]
-
-    with sub_path.open("w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f, lineterminator="\n")
-        w.writerow(header)
-        w.writerows(all_rows)
-
-    subprocess.run(["git", "config", "user.name", "github-actions[bot]"], cwd=ROOT, check=True)
-    subprocess.run(["git", "config", "user.email", "github-actions[bot]@users.noreply.github.com"], cwd=ROOT, check=True)
-    subprocess.run(["git", "add", "data/submissions.csv"], cwd=ROOT, check=True)
-    commit = subprocess.run(["git", "commit", "-m", f"Submission: {player_name} ({season}) via #{issue_number}"], cwd=ROOT, capture_output=True, text=True)
-    if commit.returncode == 0:
-        # Other workflows and the Pi push to this repo too - rebase onto them first.
-        subprocess.run(["git", "pull", "--rebase"], cwd=ROOT, check=True)
-        subprocess.run(["git", "push"], cwd=ROOT, check=True)
-
-    comment(issue_number, f"Recorded! {len(new_rows)} answers saved for **{player_name}**. Edit this issue any time before kickoff to update them.")
-    gh("issue", "edit", issue_number, "--add-label", RECORDED_LABEL)
+    git("config", "user.name", "github-actions[bot]")
+    git("config", "user.email", "github-actions[bot]@users.noreply.github.com")
+    # Other submissions, workflows and the Pi push to this repo too. If the push
+    # loses a race, start over from the latest main and apply this submission
+    # again, rather than trying to merge two rewrites of submissions.csv.
+    for attempt in range(6):
+        if attempt:
+            time.sleep(5 + 5 * attempt)
+            git("fetch", "origin", "main")
+            git("reset", "--hard", "origin/main")
+            season, player, submitted_at, rows = validate(payload)
+        write(season, player, submitted_at, rows)
+        git("add", "data/submissions.csv")
+        if git("diff", "--cached", "--quiet", check=False).returncode == 0:
+            print("Identical to what's already recorded - nothing to commit.")
+            return
+        git("commit", "-m", f"Boxing Day submission: {player} ({season})")
+        if git("push", "origin", "HEAD:main", check=False).returncode == 0:
+            print(f"Recorded {player}'s submission.")
+            return
+        print(f"Push rejected (attempt {attempt + 1}) - retrying on the latest main.")
+    sys.exit("ERROR: couldn't push after 6 attempts.")
 
 
 if __name__ == "__main__":

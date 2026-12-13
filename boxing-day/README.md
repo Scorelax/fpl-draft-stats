@@ -22,15 +22,13 @@ data/
   current-season.txt       empty, or the one season currently open for submissions - see below
 scripts/
   fetch_boxing_day.py           the Dec-25 job - see below
-  generate_submission_form.py   builds the year's GitHub Issue Form from that data
-  process_submission.py         parses + validates + records a submission issue
+  process_submission.py         validates + records a submission from the site's form - see below
   fetch_match_results.py        fills in results/player points live, every 10 min on the day - see below
   archive_season.py             the closing job - see below
 ../.github/   (the repo root's - GitHub only reads these from there)
-  ISSUE_TEMPLATE/boxing-day-submission.yml   generated, not hand-edited - see below
   workflows/
     boxing-day-fetch-boxing-day.yml       runs fetch_boxing_day.py, 06:00 UTC Dec 25
-    boxing-day-process-submission.yml     runs on every submission issue open/edit
+    submissions.yml                       records a submission from the form (shared with Table Predictions)
     boxing-day-live-results.yml           runs fetch_match_results.py every 10 min on Dec 26, twice Dec 27 morning
     boxing-day-archive-season.yml         runs archive_season.py, 09:00 UTC Dec 27-31 (closes once all matches are done)
 ```
@@ -55,29 +53,20 @@ Two independent tab groups:
 
 ## How a submission actually works
 
-Players submit by opening a GitHub Issue from a template - **no external accounts, no custom backend, nothing but GitHub.** The mechanics:
+The form is built into the site's **Edit form** tab. It's shared with Table Predictions; the full picture and the one-time setup are in [`apps-script/README.md`](../apps-script/README.md).
 
-1. **`scripts/fetch_boxing_day.py`** (Dec 25, see above) fetches the year's real fixtures and eligible players.
-2. **`scripts/generate_submission_form.py`** runs right after it, in the same job, and builds the repo root's `.github/ISSUE_TEMPLATE/boxing-day-submission.yml` - a [GitHub Issue Form](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms) with one field per match score, one per other bet category, and a free-text squad field, built from whatever season is in `current-season.txt`. It's regenerated every year - **don't hand-edit the generated file.**
-   - Team/match dropdowns are safe (this year: 20 teams, 10 matches) - well under GitHub's **50-option-per-dropdown cap**. But the eligible-player pool (500-600+ players) blows past that cap by an order of magnitude, so player selection (the squad, and the two "pick a player" bets) uses **free-text input** instead: `Full Name (CLUB)`, exactly as shown in the "Eligible players" table on the site's **Edit form** tab, which has a filter box to make finding the right spelling easy.
-3. On the site's **Edit form** tab, a player clicks **Submit your sheet** (first time) or **Edit your submission** (already submitted) → both go to GitHub itself, not our page:
-   - "Submit" opens GitHub's "New issue" page pre-filled from the template.
-   - "Edit" opens `github.com/.../issues?q=is:issue label:boxing-day-submission author:@me` - GitHub's own `author:@me` search qualifier resolves to whoever's currently logged into GitHub, so this link takes each person straight to *their own* issue without our site needing any login system of its own. Requires being logged into GitHub (which submitting requires anyway).
-4. **`.github/workflows/boxing-day-process-submission.yml`** fires on every submission issue being opened *or edited*, running **`scripts/process_submission.py`**, which:
-   - Refuses to do anything if `current-season.txt` is empty (no cycle open).
-   - Refuses anything after the **13:30 Norwegian time (12:30 UTC), Dec 26** deadline - comments that submissions are closed and leaves `submissions.csv` untouched, so whatever was recorded before the deadline stands as final.
-   - Parses the issue body (each field renders as `### <label>` then the answer - field labels carry an invisible `[[key]]` tag so parsing doesn't depend on the human-readable text).
-   - Validates everything: every match has a real `H-A` score, every category is answered with something that actually exists (a real team, a real match, a real eligible player), and the squad is checked against the real rules (1 GKP, 3-5 DEF, 3-5 MID, 1-3 FWD, max 3 per club, 11 total) using the real `eligible-players.csv` - never trusts anything from the issue body at face value.
-   - **If anything's wrong:** comments on the issue listing every problem found, and stops. The player edits their issue (fixes it in place, doesn't need to open a new one) - editing re-triggers this same check.
-   - **If it's all valid:** writes the rows into `data/submissions.csv` and commits directly. A resubmission (editing an already-recorded issue) replaces that issue's prior rows rather than duplicating them - each row is tagged with the issue number specifically to make that replace-not-append safe. Comments "Recorded!" and labels the issue.
-   - Needs **zero secrets** - `gh` (pre-authenticated inside Actions) handles comments/labels, and the workflow's own automatic `GITHUB_TOKEN` (scoped to `contents: write`, `issues: write`) handles the commit.
-
-### Why not a nicer custom-built form?
-
-We considered a fully custom page (a proper drag-select squad picker, live "this pick breaks a rule" feedback) backed by a small Cloudflare Worker receiving submissions and writing them to GitHub on the visitor's behalf. It would have looked better, but GitHub Pages can't accept a POST itself - some server has to hold a write-scoped GitHub credential privately and relay the request, which means standing up and authenticating a separate service (a Cloudflare account, a scoped GitHub token). Issue Forms trade that away: not quite as polished (free-text player names instead of a live picker; validation happens after you submit, via a bot comment, instead of live in the browser) for **zero infrastructure outside GitHub** - the better trade for a form eight friends use once a year.
+1. **`scripts/fetch_boxing_day.py`** (Dec 25, see above) fetches the year's real fixtures and eligible players. The page builds the form from those: a score per match, an input per category (number, team or match dropdown, or a player search box), and a squad picker with search, position filter and live rule checks (1 GK, 3-5 DEF, 3-5 MID, 1-3 FWD, max 3 per club, 11 in total).
+2. A player picks their **name** and types their **personal code**. Picking a name fills in whatever they already submitted, so editing means changing just what they want to. The page checks everything before sending and lists anything still missing.
+3. The page posts the answers to the **Google Apps Script receiver** (`apps-script/Code.gs`). It checks the name/code pair and fires a `boxing-day-submission` `repository_dispatch` event with `{player, submitted_at, answers}`, where `submitted_at` is set by the receiver, not the browser.
+4. **`.github/workflows/submissions.yml`** runs **`scripts/process_submission.py`**, which:
+   - Refuses anything if `current-season.txt` is empty, or if `submitted_at` is after the **13:30 Norwegian time (12:30 UTC), Dec 26** deadline.
+   - Validates everything again against the real data files: every match has an `H-A` score, every category answer exists (a real team, match or eligible player of the right position), and the squad follows the rules. It never trusts the page.
+   - **Valid:** replaces that player's rows for the season in `data/submissions.csv` and commits. If the push loses a race against another commit, it resets to the latest `main` and applies the submission again.
+   - **Invalid:** records nothing and fails the run. GitHub emails the repo owner, and the log lists every problem.
+5. The page polls `data/submissions.csv` until the new rows appear on the site (usually within 1-2 minutes) and then says "✓ Saved".
 
 ### `data/categories.csv`
-The 17 things players predict each year, with a `type` telling both the generated form and the app how that category is answered, and a `points` value (see Scoring):
+The things players predict each year, with a `type` telling the form and the scoring how that category is answered, a `points` value (see Scoring), and `last_season`: blank for active categories, or the last season a retired category was played. `var_omgjoringer` was retired after 2025/26, since there's no data source for it. It still counts in the seasons it was played.
 
 | type | meaning |
 |---|---|
@@ -123,7 +112,7 @@ One row per **answer**, not per submission — a "long" format so adding a categ
 | `category_id` | matches `categories.csv`'s `id` |
 | `ref_id` | the match a `kamper` score belongs to (blank for every other category) |
 | `answer` | the guess itself: `"2-1"` for a score, a plain number, a team/club name, a `match_id`, an `element_id` — or, for `fpl_score`, all 11 selected `element_id`s joined with `;` |
-| `issue_number` | which submission issue this row came from — a resubmission replaces only that issue's own prior rows |
+| `issue_number` | where the row came from: `web` (the site's form), `manual` (historical import), or an issue number (the old GitHub-issue form, used before December 2026). A new submission replaces the same player's earlier rows for that season. |
 | `override_points` | blank for every real/normal submission; if set, `computeSeasonScoring` uses this number directly as the row's points instead of comparing `answer` against `results.csv` |
 
 `override_points` exists for one reason: some past seasons scored certain categories with rules the current site can't reproduce (partial credit for a close guess, or crediting multiple tied answers) - `2022/23`'s handicap categories are the only current example. It lets a historical import record the *actual* points a category earned that year even when there's no single "correct answer" a normal category comparison could reconstruct. Live/current-season submissions never set it - the form and `process_submission.py` don't have a field for it, so it's only ever populated by hand during a historical import.
@@ -143,7 +132,6 @@ Both accumulate across seasons (one block per `season`, replaced wholesale on ea
 Run by hand:
 ```bash
 BOXING_DAY_YEAR=2026 python scripts/fetch_boxing_day.py
-python scripts/generate_submission_form.py
 BOXING_DAY_YEAR=2026 python scripts/fetch_match_results.py   # once that season's matches have all finished
 python scripts/archive_season.py   # only once you actually want to close the cycle
 ```
@@ -205,7 +193,7 @@ FPL's own API (`draft.premierleague.com/api/bootstrap-static`, same one used by 
 The round is always December 26th's matches - nothing switches to another day by itself. If the round is ever played on a different date, change it by hand in these places before Dec 25:
 
 1. `ROUND_DATE` in `scripts/fetch_boxing_day.py` (`"MM-DD"`).
-2. The submission deadline - it's hardcoded to 12:30 UTC on the 26th in three places: `DEADLINE_MONTH, DEADLINE_DAY, ...` in `scripts/process_submission.py`, `Date.UTC(calYear,11,26,12,30)` and the "on Boxing Day (26th)" text in `index.html`'s Edit form tab, and the "on the 26th" text in `scripts/generate_submission_form.py`.
+2. The submission deadline - it's hardcoded to 12:30 UTC on the 26th in three places: `DEADLINE_MONTH, DEADLINE_DAY, ...` in `scripts/process_submission.py`, `Date.UTC(calYear,11,26,12,30)` and the "on Boxing Day (26th)" text in `index.html`'s Edit form tab.
 3. The day in both `cron` lines of `.github/workflows/boxing-day-live-results.yml` (the repo root's).
 
 The archive job needs no change: it runs every morning Dec 27-31 and only closes the cycle once every match has finished.

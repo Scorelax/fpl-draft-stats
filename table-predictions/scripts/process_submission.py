@@ -1,27 +1,37 @@
 #!/usr/bin/env python3
-"""Parse a Table Predictions submission issue, validate it, and (if valid)
-write it into data/submissions.csv - or comment back explaining exactly
-what's wrong so the submitter can fix it; editing the issue re-triggers
-this same check.
+"""Validate a Table Predictions submission from the site's form and record it
+in data/submissions.csv.
 
-Run by .github/workflows/process-submission.yml on issue open/edit. Uses
-`gh` (pre-authenticated inside Actions via GH_TOKEN) for comments/labels,
-and plain git for the commit - both already have everything they need
-from the workflow's default GITHUB_TOKEN, no extra secrets required.
+The page posts to the Google Apps Script receiver (apps-script/Code.gs),
+which checks the player's code and fires a `table-prediction-submission`
+repository_dispatch event; .github/workflows/submissions.yml then runs this.
+The payload (github.event.client_payload):
+
+  {"player": "Kriss", "submitted_at": "2027-08-01T10:00:00.000Z",
+   "answers": {"order": ["ARS", "LIV", ... all 20 team_abbrs, 1st first]}}
+
+The page builds the order by drag-and-drop, so it is always complete; this
+is the authoritative check. A rejected submission fails the workflow run
+(GitHub emails the repo owner) and records nothing.
+
+Submitting again replaces that player's earlier prediction for the season,
+so anyone can change it until the first kickoff (data/deadline.txt).
+
+Local test: python scripts/process_submission.py payload.json
+Set DRY_RUN=1 (or "dry_run": true in the payload) to validate without writing.
 """
 import csv
 import json
 import os
-import re
 import subprocess
 import sys
-from datetime import datetime, timezone
+import time
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
-SUBMISSION_LABEL = "table-prediction-submission"
-RECORDED_LABEL = "recorded"
+HEADER = ["season", "player_name", "submitted_at", "order", "issue_number"]
 
 
 def read_csv(path):
@@ -31,110 +41,96 @@ def read_csv(path):
         return list(csv.DictReader(f))
 
 
-def gh(*args):
-    return subprocess.run(["gh", *args], capture_output=True, text=True)
+def load_payload():
+    if len(sys.argv) > 1:
+        return json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+    return event["client_payload"]
 
 
-def comment(issue_number, body):
-    gh("issue", "comment", issue_number, "--body", body)
+def validate(payload):
+    """-> (season, player, submitted_at, team_ids) or exits with every problem found."""
+    season = (DATA / "current-season.txt").read_text(encoding="utf-8").strip() \
+        if (DATA / "current-season.txt").exists() else ""
+    if not season:
+        sys.exit("REJECTED: no Table Predictions season is open.")
+    teams = [t for t in read_csv(DATA / "standings.csv") if t["season"] == season]
+    if not teams:
+        sys.exit(f"REJECTED: {season}'s team list hasn't been fetched.")
+
+    player = str(payload.get("player", "")).strip()
+    submitted_at = str(payload.get("submitted_at", ""))
+    try:
+        when = datetime.fromisoformat(submitted_at.replace("Z", "+00:00"))
+    except ValueError:
+        sys.exit(f"REJECTED: bad submitted_at {submitted_at!r}.")
+    deadline_str = (DATA / "deadline.txt").read_text(encoding="utf-8").strip() \
+        if (DATA / "deadline.txt").exists() else ""
+    if deadline_str and when > datetime.fromisoformat(deadline_str):
+        sys.exit(f"REJECTED: {player} submitted at {submitted_at}, after the season's first kickoff ({deadline_str}).")
+
+    errors = []
+    if not player:
+        errors.append("missing player name")
+    by_abbr = {t["team_abbr"].strip().upper(): t for t in teams}
+    order = [str(a).strip().upper() for a in ((payload.get("answers") or {}).get("order") or [])]
+    if len(order) != len(teams):
+        errors.append(f"the table must have all {len(teams)} teams (got {len(order)})")
+    elif len(set(order)) != len(order):
+        errors.append("every team must appear exactly once - found a duplicate")
+    elif any(a not in by_abbr for a in order):
+        errors.append(f"not a team this season: {', '.join(a for a in order if a not in by_abbr)}")
+    if errors:
+        sys.exit(f"REJECTED submission from {player or '?'}:\n" + "\n".join(f"  - {e}" for e in errors))
+    return season, player, submitted_at, [by_abbr[a]["team_id"] for a in order]
 
 
-def parse_issue_body(body):
-    """### <label incl. [[key]]>\n\n<value>\n\n... -> {key: value}"""
-    answers = {}
-    for sec in re.split(r"(?m)^### ", body)[1:]:
-        lines = sec.split("\n", 1)
-        label = lines[0].strip()
-        value = (lines[1] if len(lines) > 1 else "").strip()
-        m = re.search(r"\[\[([^\]]+)\]\]", label)
-        if not m:
-            continue
-        answers[m.group(1)] = "" if value == "_No response_" else value
-    return answers
+def write(season, player, submitted_at, team_ids):
+    """Replace this player's prediction for the season with the new one."""
+    path = DATA / "submissions.csv"
+    kept = [r for r in read_csv(path) if not (r["season"] == season and r["player_name"] == player)]
+    new = dict(zip(HEADER, [season, player, submitted_at, ";".join(team_ids), "web"]))
+    with path.open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=HEADER, lineterminator="\n")
+        w.writeheader()
+        w.writerows([{h: r.get(h, "") for h in HEADER} for r in kept] + [new])
+
+
+def git(*args, check=True):
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=check)
 
 
 def main():
-    issue_number = os.environ["ISSUE_NUMBER"]
-
-    res = gh("issue", "view", issue_number, "--json", "body,labels")
-    if res.returncode != 0:
-        sys.exit(f"Couldn't fetch issue #{issue_number}: {res.stderr}")
-    issue = json.loads(res.stdout)
-    if not any(l["name"] == SUBMISSION_LABEL for l in issue["labels"]):
-        print(f"Issue #{issue_number} doesn't have the '{SUBMISSION_LABEL}' label - ignoring.")
+    payload = load_payload()
+    dry = os.environ.get("DRY_RUN") == "1" or payload.get("dry_run") is True
+    season, player, submitted_at, team_ids = validate(payload)
+    print(f"Valid: {player}, {season}, submitted {submitted_at}.")
+    if dry:
+        print("Dry run - nothing written.")
         return
 
-    current_season_file = DATA / "current-season.txt"
-    season = current_season_file.read_text(encoding="utf-8").strip() if current_season_file.exists() else ""
-    if not season:
-        comment(issue_number, "Predictions aren't open right now (no season is currently active). Try again from August 1st.")
-        return
-
-    teams = [t for t in read_csv(DATA / "standings.csv") if t["season"] == season]
-    if not teams:
-        comment(issue_number, "Predictions aren't open yet for this season (the team list hasn't been fetched). Try again from August 1st.")
-        return
-
-    deadline_file = DATA / "deadline.txt"
-    deadline_str = deadline_file.read_text(encoding="utf-8").strip() if deadline_file.exists() else ""
-    if deadline_str:
-        deadline = datetime.fromisoformat(deadline_str)
-        if datetime.now(timezone.utc) > deadline:
-            comment(issue_number, "Predictions closed when the season's first match kicked off - this entry can no longer be recorded or changed. Whatever was recorded before kickoff stands.")
+    git("config", "user.name", "github-actions[bot]")
+    git("config", "user.email", "github-actions[bot]@users.noreply.github.com")
+    # Other submissions, workflows and the Pi push to this repo too. If the push
+    # loses a race, start over from the latest main and apply this submission
+    # again, rather than trying to merge two rewrites of submissions.csv.
+    for attempt in range(6):
+        if attempt:
+            time.sleep(5 + 5 * attempt)
+            git("fetch", "origin", "main")
+            git("reset", "--hard", "origin/main")
+            season, player, submitted_at, team_ids = validate(payload)
+        write(season, player, submitted_at, team_ids)
+        git("add", "data/submissions.csv")
+        if git("diff", "--cached", "--quiet", check=False).returncode == 0:
+            print("Identical to what's already recorded - nothing to commit.")
             return
-
-    answers = parse_issue_body(issue["body"] or "")
-    errors = []
-
-    player_name = answers.get("player_name", "").strip()
-    if not player_name:
-        errors.append("Missing your name.")
-
-    by_abbr = {t["team_abbr"].strip().upper(): t for t in teams}
-    order_lines = [l.strip().upper() for l in answers.get("order", "").strip().splitlines() if l.strip()]
-
-    if len(order_lines) != 20:
-        errors.append(f"Predicted table must have exactly 20 teams, one per line (found {len(order_lines)}).")
-    elif len(set(order_lines)) != 20:
-        errors.append("Every team must appear exactly once - found a duplicate.")
-    else:
-        unknown = [l for l in order_lines if l not in by_abbr]
-        if unknown:
-            errors.append(f"Not a team playing this season: {', '.join(unknown)}.")
-
-    if errors:
-        body = "Couldn't record this prediction yet:\n\n" + "\n".join(f"- {e}" for e in errors) + \
-               "\n\nEdit this issue to fix them - it'll be re-checked automatically."
-        comment(issue_number, body)
-        gh("issue", "edit", issue_number, "--remove-label", RECORDED_LABEL)
-        return
-
-    team_ids = [by_abbr[abbr]["team_id"] for abbr in order_lines]
-
-    now = datetime.now(timezone.utc).isoformat()
-    sub_path = DATA / "submissions.csv"
-    header = ["season", "player_name", "submitted_at", "order", "issue_number"]
-    existing = read_csv(sub_path)
-    kept = [[r.get(h, "") for h in header] for r in existing if r.get("issue_number") != issue_number]
-    new_row = [season, player_name, now, ";".join(team_ids), issue_number]
-    all_rows = kept + [new_row]
-
-    with sub_path.open("w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f, lineterminator="\n")
-        w.writerow(header)
-        w.writerows(all_rows)
-
-    subprocess.run(["git", "config", "user.name", "github-actions[bot]"], cwd=ROOT, check=True)
-    subprocess.run(["git", "config", "user.email", "github-actions[bot]@users.noreply.github.com"], cwd=ROOT, check=True)
-    subprocess.run(["git", "add", "data/submissions.csv"], cwd=ROOT, check=True)
-    commit = subprocess.run(["git", "commit", "-m", f"Prediction: {player_name} ({season}) via #{issue_number}"], cwd=ROOT, capture_output=True, text=True)
-    if commit.returncode == 0:
-        # Other workflows and the Pi push to this repo too - rebase onto them first.
-        subprocess.run(["git", "pull", "--rebase"], cwd=ROOT, check=True)
-        subprocess.run(["git", "push"], cwd=ROOT, check=True)
-
-    comment(issue_number, f"Recorded! **{player_name}**'s predicted table for {season} is saved. Edit this issue any time before kickoff to update it.")
-    gh("issue", "edit", issue_number, "--add-label", RECORDED_LABEL)
+        git("commit", "-m", f"Table prediction: {player} ({season})")
+        if git("push", "origin", "HEAD:main", check=False).returncode == 0:
+            print(f"Recorded {player}'s prediction.")
+            return
+        print(f"Push rejected (attempt {attempt + 1}) - retrying on the latest main.")
+    sys.exit("ERROR: couldn't push after 6 attempts.")
 
 
 if __name__ == "__main__":

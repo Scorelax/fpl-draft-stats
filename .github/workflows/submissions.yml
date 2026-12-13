@@ -1,0 +1,30 @@
+name: Record a submission
+
+# Fired by the Google Apps Script receiver (apps-script/Code.gs) once it has
+# checked the player's code - the Boxing Day and Table Predictions pages post
+# their forms there. Each run validates the submission and commits it.
+on:
+  repository_dispatch:
+    types: [boxing-day-submission, table-prediction-submission]
+
+permissions:
+  contents: write
+
+# No concurrency group on purpose: GitHub would cancel a pending run when a
+# third one queues up, silently dropping a submission. Instead each run
+# retries its push on top of the latest main (see process_submission.py).
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate and record (${{ github.event.action }}, ${{ github.event.client_payload.player }})
+        env:
+          PROJECT: ${{ github.event.action == 'boxing-day-submission' && 'boxing-day' || 'table-predictions' }}
+        run: python "$PROJECT/scripts/process_submission.py"

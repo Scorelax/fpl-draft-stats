@@ -20,9 +20,9 @@ via the shared header nav.
    season's block in `data/standings.csv` with the real table, and
    re-derives `data/deadline.txt` (self-correcting if the PL reschedules
    opening weekend for TV between Aug 1 and kickoff).
-3. **On issue open/edit — `process_submission.py`.** Validates a prediction
-   issue (see below) and records it — or comments back with what's wrong.
-   Rejects anything after `data/deadline.txt`'s timestamp.
+3. **On each submission from the site — `process_submission.py`.**
+   Validates a prediction (see below) and records it. Rejects anything
+   submitted after `data/deadline.txt`'s timestamp.
 
 There's no separate "archive" step like `boxing-day` has. `data/standings.csv`
 accumulates forever keyed by `season`, so the moment next year's Aug 1 job
@@ -32,18 +32,9 @@ permanent final table — no explicit close/clear needed.
 
 ## Submitting a prediction
 
-GitHub Issue Forms can't do drag-and-drop, so submitting is two steps:
+On the site's **Edit form** tab: pick your name, type your personal code, drag the 20 teams (or use the ↑/↓ buttons) into your predicted final order, and hit **Submit**. Picking your name loads the table you already submitted, if any. Submit again to change it, any time before the first kickoff. The latest submission counts.
 
-1. On the site's **Edit form** tab, drag the 20 teams (or use the ↑/↓
-   buttons) into your predicted final order.
-2. Click **Submit on GitHub** — this opens a pre-filled issue (via a
-   [query-param-prefilled issue form URL](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/creating-an-issue#creating-an-issue-from-a-url-query)),
-   already carrying your name and order. Just hit Create.
-
-To change a prediction before the deadline: rearrange the table again, hit
-**Copy order text**, then paste it into the `order` field of your existing
-issue (found via `author:@me` in the repo's issues, linked from the Edit
-form tab) and save the edit — that re-triggers validation and re-records it.
+The page posts to the Google Apps Script receiver shared with Boxing Day (see [`apps-script/README.md`](../apps-script/README.md)). It checks the code and fires a `table-prediction-submission` event, and `.github/workflows/submissions.yml` runs `scripts/process_submission.py`, which validates the order (all 20 teams this season, each once), rejects anything submitted after `data/deadline.txt`, and replaces that player's row for the season in `data/submissions.csv`.
 
 ## Scoring — golf rules
 
@@ -90,7 +81,7 @@ there's only one thing being predicted here — the whole table).
 | `player_name` | as typed in the "Your name" field |
 | `submitted_at` | ISO timestamp, updates on every valid edit |
 | `order` | 20 `team_id`s joined with `;`, position 1 (predicted champion) first |
-| `issue_number` | which issue this came from — editing that issue replaces this row, doesn't duplicate it |
+| `issue_number` | where the row came from: `web` (the site's form), `manual` (hand import), or an issue number (the old GitHub-issue form). A new submission replaces the same player's row for that season. |
 
 ## `data/deadline.txt` and `data/comp-season-id.txt`
 

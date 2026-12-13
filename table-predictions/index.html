@@ -81,6 +81,11 @@
   a.btn:hover,button.btn:hover{opacity:.88}
   a.btn.secondary,button.btn.secondary{background:var(--panel-2);border:1px solid var(--line-strong)}
   a.btn.disabled{opacity:.35;pointer-events:none}
+  button.btn:disabled{opacity:.35;cursor:default}
+  select,input[type=password]{width:100%;max-width:340px;background:var(--panel);color:var(--text);
+    border:1px solid var(--line-strong);border-radius:10px;padding:10px 12px;font-size:14px}
+  .formrow{display:flex;gap:16px;flex-wrap:wrap}
+  .formrow label{flex:1;min-width:200px;max-width:340px}
 
   input[type=text]{width:100%;max-width:340px;background:var(--panel);color:var(--text);
     border:1px solid var(--line-strong);border-radius:10px;padding:10px 12px;font-size:14px}
@@ -135,10 +140,9 @@
 
 <footer><div class="wrap">Table Predictions · loaded from <b>data/standings.csv</b> + <b>data/submissions.csv</b> + <b>data/current-season.txt</b> + <b>data/deadline.txt</b></div></footer>
 
+<script src="../submit-client.js"></script>
 <script>
 "use strict";
-const GH_REPO="Scorelax/fpl-draft-stats";
-const SUBMISSION_LABEL="table-prediction-submission";
 
 function parseCSV(txt){
   const lines=txt.trim().split(/\r?\n/);
@@ -277,7 +281,7 @@ function crestCell(team){
       return `<div class="rec"><div class="cap">Not open yet</div><div class="det">Predictions open August 1st, once this season's clubs are confirmed.</div></div>`;
     }
     const deadlineHTML=deadline
-      ?`<div class="det" style="color:var(--muted);margin-bottom:20px">${deadlinePassed?'Predictions are closed — kicked off':'Predictions close at kickoff:'} ${deadline.toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",timeZone:"UTC"})} UTC.</div>`
+      ?`<div class="det" style="color:var(--muted);margin-bottom:20px">${deadlinePassed?'Predictions are closed — kicked off':'Predictions close at kickoff:'} ${deadline.toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Oslo"})} (Norwegian time).</div>`
       :"";
     return deadlineHTML+renderSeasonHTML(computeSeasonStandings(currentSeason));
   }
@@ -294,26 +298,16 @@ function crestCell(team){
     return `
       <section class="block">
         <div class="head"><h2 class="disp">Predict the table</h2></div>
-        <div class="det" style="color:var(--muted);margin-bottom:16px">Drag teams (or use the arrows) into your predicted final order for ${currentSeason}, 1st place at the top.</div>
-        <label style="display:block;margin-bottom:16px">
-          <div class="det" style="margin-bottom:6px">Your name</div>
-          <input type="text" id="playerNameInput" placeholder="e.g. Kriss">
-        </label>
-        <ol class="draglist" id="dragList"></ol>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;margin-top:20px">
-          <div>
-            <a class="btn disabled" id="submitLink" target="_blank" rel="noopener">Submit on GitHub</a><br>
-            <button class="btn secondary" id="copyOrderBtn" type="button">Copy order text</button>
-          </div>
-          <div>
-            <div class="det" style="margin-bottom:4px">Preview of what gets submitted:</div>
-            <pre class="orderpreview" id="orderPreview"></pre>
-          </div>
+        ${Submit.configured()?"":`<div class="rec"><div class="cap">Not switched on yet</div><div class="det">Sending predictions from this page hasn't been set up yet — you can arrange the table, but not submit it.</div></div>`}
+        <div class="formrow" style="margin-bottom:8px">
+          <label><div class="det" style="margin-bottom:6px">Name</div><select id="fName"><option value="">${Submit.configured()?"Loading names…":"—"}</option></select></label>
+          <label><div class="det" style="margin-bottom:6px">Your code</div><input type="password" id="fCode" autocomplete="off" placeholder="The code you got"></label>
         </div>
-        <div class="det" style="color:var(--muted);margin-top:16px">
-          Editing an existing prediction? Rearrange above, hit "Copy order text", then paste it into the
-          <code>order</code> field of your existing issue — find it via
-          <a href="https://github.com/${GH_REPO}/issues?q=is%3Aissue+author%3A%40me+label%3A${SUBMISSION_LABEL}" target="_blank" rel="noopener">your submissions on GitHub</a>.
+        <div class="det" style="color:var(--muted);margin-bottom:16px">Picking your name loads the table you already submitted, if any. Then drag teams (or use the arrows) into your predicted final order for ${currentSeason}, 1st place at the top. You can submit again as often as you like before the first kickoff; the latest one counts.</div>
+        <ol class="draglist" id="dragList"></ol>
+        <div style="margin-top:20px">
+          <button class="btn" id="fSubmit" type="button" ${Submit.configured()?"":"disabled"}>Submit</button>
+          <div id="fStatus" class="det" style="margin-top:12px"></div>
         </div>
       </section>`;
   }
@@ -333,7 +327,6 @@ function crestCell(team){
             <button type="button" class="move" data-dir="down" data-idx="${i}" ${i===order.length-1?"disabled":""}>&darr;</button>
           </span>
         </li>`).join("");
-      updateSubmitLink();
     }
 
     function moveItem(from,to){
@@ -342,20 +335,6 @@ function crestCell(team){
       renderDragList();
     }
 
-    function updateSubmitLink(){
-      const name=document.getElementById("playerNameInput").value.trim();
-      const orderText=order.map(t=>t.team_abbr).join("\n");
-      document.getElementById("orderPreview").textContent=`Name: ${name||"(enter your name)"}\n\n${orderText}`;
-      const params=new URLSearchParams();
-      params.set("template","table-prediction-submission.yml");
-      params.set("title",`[Table Predictions] ${name}`);
-      params.set("labels",SUBMISSION_LABEL);
-      params.set("player_name",name);
-      params.set("order",orderText);
-      const link=document.getElementById("submitLink");
-      link.href=`https://github.com/${GH_REPO}/issues/new?${params.toString()}`;
-      link.classList.toggle("disabled",!name);
-    }
 
     const dragList=document.getElementById("dragList");
     dragList.addEventListener("click",e=>{
@@ -386,15 +365,35 @@ function crestCell(team){
       if(toIdx!==dragSrcIdx)moveItem(dragSrcIdx,toIdx);
       dragSrcIdx=null;
     });
-    document.getElementById("playerNameInput").addEventListener("input",updateSubmitLink);
-    document.getElementById("copyOrderBtn").addEventListener("click",async()=>{
-      const btn=document.getElementById("copyOrderBtn");
-      try{
-        await navigator.clipboard.writeText(order.map(t=>t.team_abbr).join("\n"));
-        const original=btn.textContent;
-        btn.textContent="Copied!";
-        setTimeout(()=>{btn.textContent=original;},1500);
-      }catch(err){console.warn("Clipboard copy failed:",err.message);}
+    const esc=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+    const nameSel=document.getElementById("fName"),statusEl=document.getElementById("fStatus");
+    if(Submit.configured()){
+      Submit.players().then(names=>{
+        nameSel.innerHTML=`<option value="">Choose your name…</option>`+names.map(n=>`<option>${esc(n)}</option>`).join("");
+      }).catch(err=>{nameSel.innerHTML=`<option value="">Couldn't load names</option>`;console.warn(err);});
+    }
+    // picking your name loads your latest prediction, so editing is just rearranging
+    nameSel.addEventListener("change",()=>{
+      const sub=submissions.filter(r=>r.season===currentSeason&&r.player_name===nameSel.value).pop();
+      if(!sub){statusEl.textContent="";return;}
+      const byId=Object.fromEntries(currentTeams.map(t=>[t.team_id,t]));
+      const loaded=sub.order.split(";").map(id=>byId[id]).filter(Boolean);
+      if(loaded.length===currentTeams.length){order=loaded;renderDragList();}
+      statusEl.textContent=`Loaded the table ${nameSel.value} submitted ${new Date(sub.submitted_at).toLocaleString("en-GB",{timeZone:"Europe/Oslo",weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}.`;
+    });
+    document.getElementById("fSubmit").addEventListener("click",async()=>{
+      const name=nameSel.value,code=document.getElementById("fCode").value.trim();
+      if(!name||!code){statusEl.innerHTML=`<b>Missing:</b> ${!name?"your name":""}${!name&&!code?" and ":""}${!code?"your code":""}.`;return;}
+      const btn=document.getElementById("fSubmit");
+      btn.disabled=true;statusEl.textContent="Sending…";
+      const r=await Submit.send("table-predictions",name,code,{order:order.map(t=>t.team_abbr)});
+      if(!r.ok){statusEl.innerHTML=`<b>Not sent:</b> ${esc(r.error||"unknown error")}`;btn.disabled=false;return;}
+      statusEl.textContent=`Received, ${r.player}! Saving it now — this usually takes a minute or two…`;
+      const saved=await Submit.waitFor("data/submissions.csv",t=>parseCSV(t).some(x=>x.season===currentSeason&&x.player_name===r.player&&x.submitted_at===r.submitted_at));
+      statusEl.innerHTML=saved
+        ?`<b>✓ Saved.</b> Refresh the page to see it on the Overview tab. Want to change it? Rearrange and submit again before the first kickoff.`
+        :`Received, but not visible on the site yet after 5 minutes — it's probably just slow. Check the Overview tab again in a while.`;
+      btn.disabled=false;
     });
 
     renderDragList();
