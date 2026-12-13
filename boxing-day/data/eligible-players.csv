@@ -1,0 +1,683 @@
+season,element_id,name,position,team
+2026/27,10,Benjamin White,DEF,ARS
+2026/27,11,Cristhian Mosquera,DEF,ARS
+2026/27,31,Ezri Konsa Ngoyo,DEF,ARS
+2026/27,4,Gabriel dos Santos Magalhães,DEF,ARS
+2026/27,5,Jurriën Timber,DEF,ARS
+2026/27,9,Piero Hincapié,DEF,ARS
+2026/27,8,Riccardo Calafiori,DEF,ARS
+2026/27,6,William Saliba,DEF,ARS
+2026/27,611,Aaron Wan-Bissaka,DEF,AVL
+2026/27,38,Andrés García,DEF,AVL
+2026/27,36,Ian Maatsen,DEF,AVL
+2026/27,39,Kosta Nedeljkovic,DEF,AVL
+2026/27,30,Lucas Digne,DEF,AVL
+2026/27,596,Matteo Ruggeri,DEF,AVL
+2026/27,32,Matty Cash,DEF,AVL
+2026/27,672,Modou Kéba Cissé,DEF,AVL
+2026/27,34,Pau Torres,DEF,AVL
+2026/27,630,Taylor Harwood-Bellis,DEF,AVL
+2026/27,605,Triston Rowe,DEF,AVL
+2026/27,33,Tyrone Mings,DEF,AVL
+2026/27,37,Victor Lindelöf,DEF,AVL
+2026/27,117,Diego Coppola,DEF,BHA
+2026/27,113,Ferdi Kadıoğlu,DEF,BHA
+2026/27,118,Igor Julio dos Santos de Paulo,DEF,BHA
+2026/27,613,Jaouen Hadjam,DEF,BHA
+2026/27,119,João Pedro Loureiro da Costa,DEF,BHA
+2026/27,116,Lewis Dunk,DEF,BHA
+2026/27,504,Luka Vušković,DEF,BHA
+2026/27,130,Mats Wieffer,DEF,BHA
+2026/27,115,Maxim De Cuyper,DEF,BHA
+2026/27,120,Michael Svoboda,DEF,BHA
+2026/27,114,Olivier Boscagli,DEF,BHA
+2026/27,328,Pascal Struijk,DEF,BHA
+2026/27,64,Adam Smith,DEF,BOU
+2026/27,61,Adrien Truffert,DEF,BOU
+2026/27,555,António João Pereira de Albuquerque Tavares da Silva,DEF,BOU
+2026/27,62,Bafodé Diakité,DEF,BOU
+2026/27,60,James Hill,DEF,BOU
+2026/27,573,Juanlu Sánchez,DEF,BOU
+2026/27,66,Julio Soler Barreto,DEF,BOU
+2026/27,65,Julián Araujo Zúñiga,DEF,BOU
+2026/27,63,Veljko Milosavljevic,DEF,BOU
+2026/27,90,Aaron Hickey,DEF,BRE
+2026/27,660,Benjamin Fredrick,DEF,BRE
+2026/27,620,El Hadji Malick Diouf,DEF,BRE
+2026/27,93,Jannik Schuster,DEF,BRE
+2026/27,92,Kim Ji-soo,DEF,BRE
+2026/27,87,Kristoffer Ajer,DEF,BRE
+2026/27,88,Michael Kayode,DEF,BRE
+2026/27,84,Nathan Collins,DEF,BRE
+2026/27,89,Rico Henry,DEF,BRE
+2026/27,85,Sepp van den Berg,DEF,BRE
+2026/27,558,Aaron Anselmino,DEF,CHE
+2026/27,146,Benoît Badiashile Mukinayi,DEF,CHE
+2026/27,148,Jorrel Hato,DEF,CHE
+2026/27,151,Josh Acheampong,DEF,CHE
+2026/27,149,Levi Samuels Colwill,DEF,CHE
+2026/27,144,Malo Gusto,DEF,CHE
+2026/27,150,Mamadou Sarr,DEF,CHE
+2026/27,152,Marco Palestra,DEF,CHE
+2026/27,200,Maxence Lacroix,DEF,CHE
+2026/27,670,Olutayo Subuloye,DEF,CHE
+2026/27,583,Pep Chavarría,DEF,CHE
+2026/27,142,Reece James,DEF,CHE
+2026/27,143,Trevoh Chalobah,DEF,CHE
+2026/27,145,Wesley Fofana,DEF,CHE
+2026/27,182,Aurèle Amenda,DEF,COV
+2026/27,173,Bobby Thomas,DEF,COV
+2026/27,91,Ethan Pinnock,DEF,COV
+2026/27,178,Jake Bidwell,DEF,COV
+2026/27,176,Jay Dasilva,DEF,COV
+2026/27,179,Joel Latibeaudiere,DEF,COV
+2026/27,177,Kaine Kesler-Hayden,DEF,COV
+2026/27,174,Liam Kitching,DEF,COV
+2026/27,180,Luke Woolfenden,DEF,COV
+2026/27,181,Miguel Brau,DEF,COV
+2026/27,175,Milan van Ewijk,DEF,COV
+2026/27,656,Stephen Mfuni,DEF,COV
+2026/27,588,Anan Khalaili,DEF,CRY
+2026/27,153,Axel Disasi,DEF,CRY
+2026/27,634,Ben Chilwell,DEF,CRY
+2026/27,205,Borna Sosa,DEF,CRY
+2026/27,206,Chadi Riad Dnanou,DEF,CRY
+2026/27,202,Chris Richards,DEF,CRY
+2026/27,633,Honest Ahanor,DEF,CRY
+2026/27,203,Jaydee Canvot,DEF,CRY
+2026/27,207,Oscar Mingueza,DEF,CRY
+2026/27,220,Rio Cardines,DEF,CRY
+2026/27,575,Takehiro Tomiyasu,DEF,CRY
+2026/27,204,Tyrick Mitchell,DEF,CRY
+2026/27,235,Adam Aznou,DEF,EVE
+2026/27,637,Ainsley Maitland-Niles,DEF,EVE
+2026/27,232,Jake O'Brien,DEF,EVE
+2026/27,229,James Tarkowski,DEF,EVE
+2026/27,230,Jarrad Branthwaite,DEF,EVE
+2026/27,231,Michael Keane,DEF,EVE
+2026/27,234,Nathan Patterson,DEF,EVE
+2026/27,233,Vitalii Mykolenko,DEF,EVE
+2026/27,254,Antonee Robinson,DEF,FUL
+2026/27,257,Calvin Bassey,DEF,FUL
+2026/27,640,David Affengruber,DEF,FUL
+2026/27,253,Joachim Andersen,DEF,FUL
+2026/27,255,Jorge Cuenca Barreno,DEF,FUL
+2026/27,256,Kenny Tete,DEF,FUL
+2026/27,610,Luc De Fougerolles,DEF,FUL
+2026/27,269,Ryan Sessegnon,DEF,FUL
+2026/27,258,Timothy Castagne,DEF,FUL
+2026/27,643,Brooke Norton-Cuffy,DEF,HUL
+2026/27,284,Cathal McCarthy,DEF,HUL
+2026/27,278,Charlie Hughes,DEF,HUL
+2026/27,281,Cody Drameh,DEF,HUL
+2026/27,277,John Egan,DEF,HUL
+2026/27,280,Lewie Coyle,DEF,HUL
+2026/27,585,Lucas Herrington,DEF,HUL
+2026/27,560,Matt Targett,DEF,HUL
+2026/27,283,Matty Jacob,DEF,HUL
+2026/27,586,Nobel Mendy,DEF,HUL
+2026/27,285,Paddy McNair,DEF,HUL
+2026/27,282,Ryan Giles,DEF,HUL
+2026/27,279,Semi Ajayi,DEF,HUL
+2026/27,592,Abdoul Ouattara,DEF,IPS
+2026/27,307,Ben Johnson,DEF,IPS
+2026/27,303,Cédric Kipré,DEF,IPS
+2026/27,304,Dara O'Shea,DEF,IPS
+2026/27,308,Darnell Furlong,DEF,IPS
+2026/27,259,Issa Diop,DEF,IPS
+2026/27,306,Jacob Greaves,DEF,IPS
+2026/27,305,Leif Davis,DEF,IPS
+2026/27,331,Gabriel Gudmundsson,DEF,LEE
+2026/27,327,Jaka Bijol,DEF,LEE
+2026/27,332,James Justin,DEF,LEE
+2026/27,330,Jayden Bogle,DEF,LEE
+2026/27,602,Jayden Lienou,DEF,LEE
+2026/27,329,Joe Rodon,DEF,LEE
+2026/27,647,Melvin Bard,DEF,LEE
+2026/27,599,Nico Elvedi,DEF,LEE
+2026/27,333,Sebastiaan Bornauw,DEF,LEE
+2026/27,334,Tarik Muharemović,DEF,LEE
+2026/27,365,Calvin Ramsay,DEF,LIV
+2026/27,360,Conor Bradley,DEF,LIV
+2026/27,363,Giovanni Leoni,DEF,LIV
+2026/27,357,Jeremie Frimpong,DEF,LIV
+2026/27,362,Jeremy Jacquet,DEF,LIV
+2026/27,359,Joe Gomez,DEF,LIV
+2026/27,364,Kostas Tsimikas,DEF,LIV
+2026/27,678,Luke Chambers,DEF,LIV
+2026/27,358,Milos Kerkez,DEF,LIV
+2026/27,580,Ronald Araujo,DEF,LIV
+2026/27,681,Talla Ndiaye,DEF,LIV
+2026/27,356,Virgil van Dijk,DEF,LIV
+2026/27,361,Wellity Lucky,DEF,LIV
+2026/27,393,Abdukodir Khusanov,DEF,MCI
+2026/27,391,Joško Gvardiol,DEF,MCI
+2026/27,622,Kaden Braithwaite,DEF,MCI
+2026/27,388,Marc Guéhi,DEF,MCI
+2026/27,389,Matheus Nunes,DEF,MCI
+2026/27,394,Max Alleyne,DEF,MCI
+2026/27,387,Nico O'Reilly,DEF,MCI
+2026/27,392,Rayan Aït-Nouri,DEF,MCI
+2026/27,395,Rico Lewis,DEF,MCI
+2026/27,390,Rúben dos Santos Gato Alves Dias,DEF,MCI
+2026/27,396,Vitor de Oliveira Nunes dos Reis,DEF,MCI
+2026/27,421,Ayden Heaven,DEF,MUN
+2026/27,417,Diogo Dalot Teixeira,DEF,MUN
+2026/27,424,Harry Amass,DEF,MUN
+2026/27,418,Harry Maguire,DEF,MUN
+2026/27,420,Leny Yoro,DEF,MUN
+2026/27,419,Lisandro Martínez,DEF,MUN
+2026/27,423,Luke Shaw,DEF,MUN
+2026/27,416,Matthijs de Ligt,DEF,MUN
+2026/27,422,Noussair Mazraoui,DEF,MUN
+2026/27,425,Tyler Fredricson,DEF,MUN
+2026/27,451,Alex Murphy,DEF,NEW
+2026/27,595,Amar Dedic,DEF,NEW
+2026/27,448,Dan Burn,DEF,NEW
+2026/27,446,Fabian Schär,DEF,NEW
+2026/27,609,Leo Shahar,DEF,NEW
+2026/27,449,Lewis Hall,DEF,NEW
+2026/27,445,Malick Thiaw,DEF,NEW
+2026/27,664,Miodrag Pivas,DEF,NEW
+2026/27,447,Sven Botman,DEF,NEW
+2026/27,450,Tino Livramento,DEF,NEW
+2026/27,201,Daniel Muñoz Mejía,DEF,NFO
+2026/27,470,Felipe Rodrigues da Silva,DEF,NFO
+2026/27,474,Jair Paula da Cunha Filho,DEF,NFO
+2026/27,478,Luca Netz,DEF,NFO
+2026/27,472,Murillo Costa dos Santos,DEF,NFO
+2026/27,469,Neco Williams,DEF,NFO
+2026/27,475,Nicolò Savona,DEF,NFO
+2026/27,471,Nikola Milenković,DEF,NFO
+2026/27,473,Ola Aina,DEF,NFO
+2026/27,476,Omar Richards,DEF,NFO
+2026/27,581,Ousmane Diomande,DEF,NFO
+2026/27,479,Tyler Bindon,DEF,NFO
+2026/27,477,Zach Abbott,DEF,NFO
+2026/27,540,Arthur Masuaku,DEF,SUN
+2026/27,532,Daniel Ballard,DEF,SUN
+2026/27,612,Dayann Méthalie,DEF,SUN
+2026/27,677,Jenson Jones,DEF,SUN
+2026/27,537,Jenson Seelt,DEF,SUN
+2026/27,501,Kevin Danso,DEF,SUN
+2026/27,538,Leo Fuhr Hjelde,DEF,SUN
+2026/27,539,Luke O'Nien,DEF,SUN
+2026/27,533,Nordi Mukiele,DEF,SUN
+2026/27,535,Omar Alderete,DEF,SUN
+2026/27,536,Reinildo Mandava,DEF,SUN
+2026/27,541,Thomas Meunier,DEF,SUN
+2026/27,534,Trai Hume,DEF,SUN
+2026/27,502,Andrew Robertson,DEF,TOT
+2026/27,507,Ashley Phillips,DEF,TOT
+2026/27,508,Ben Davies,DEF,TOT
+2026/27,500,Cristian Romero,DEF,TOT
+2026/27,506,Destiny Udogie,DEF,TOT
+2026/27,505,Djed Spence,DEF,TOT
+2026/27,510,James Rowswell,DEF,TOT
+2026/27,112,Jan Paul van Hecke,DEF,TOT
+2026/27,511,João Victor de Souza Menezes,DEF,TOT
+2026/27,509,Jun'ai Byfield,DEF,TOT
+2026/27,498,Marcos Senesi Barón,DEF,TOT
+2026/27,503,Micky van de Ven,DEF,TOT
+2026/27,499,Pedro Porro Sauceda,DEF,TOT
+2026/27,147,Tosin Adarabioyo,DEF,TOT
+2026/27,27,Gabriel Fernando de Jesus,FWD,ARS
+2026/27,26,Kai Havertz,FWD,ARS
+2026/27,25,Viktor Gyökeres,FWD,ARS
+2026/27,582,Brian Madjo,FWD,AVL
+2026/27,166,Nicolas Jackson,FWD,AVL
+2026/27,55,Ollie Watkins,FWD,AVL
+2026/27,56,Tammy Abraham,FWD,AVL
+2026/27,138,Charalampos Kostoulas,FWD,BHA
+2026/27,139,Evan Ferguson,FWD,BHA
+2026/27,125,Georginio Rutter,FWD,BHA
+2026/27,593,Promise David,FWD,BHA
+2026/27,137,Stefanos Tzimas,FWD,BHA
+2026/27,607,Daniel Jebbison,FWD,BOU
+2026/27,80,Enes Ünal,FWD,BOU
+2026/27,79,Francisco Evanilson de Lima Barbosa,FWD,BOU
+2026/27,81,Álvaro Rodríguez,FWD,BOU
+2026/27,108,Callum Wilson,FWD,BRE
+2026/27,106,Igor Thiago Nascimento Rodrigues,FWD,BRE
+2026/27,107,Kaye Furo,FWD,BRE
+2026/27,136,Danny Welbeck,FWD,CHE
+2026/27,170,Emmanuel Emegha,FWD,CHE
+2026/27,165,João Pedro Junqueira de Jesus,FWD,CHE
+2026/27,168,Marc Guiu Paz,FWD,CHE
+2026/27,169,Shumaira Mheuka,FWD,CHE
+2026/27,194,Brandon Thomas-Asante,FWD,COV
+2026/27,195,Ellis Simms,FWD,COV
+2026/27,193,Haji Wright,FWD,COV
+2026/27,196,Jahnoah Markelo,FWD,COV
+2026/27,197,Norman Bassette,FWD,COV
+2026/27,598,Sidiki Cherif,FWD,COV
+2026/27,492,Taiwo Awoniyi,FWD,COV
+2026/27,225,Christantus Uche,FWD,CRY
+2026/27,224,Eddie Nketiah,FWD,CRY
+2026/27,223,Jean-Philippe Mateta,FWD,CRY
+2026/27,222,Jørgen Strand Larsen,FWD,CRY
+2026/27,248,Norberto Bercique Gomes Betuncal,FWD,EVE
+2026/27,249,Thierno Barry,FWD,EVE
+2026/27,569,Gonzalo García,FWD,FUL
+2026/27,272,Jonah Kusi-Asare,FWD,FUL
+2026/27,271,Rodrigo Muniz Carvalho,FWD,FUL
+2026/27,298,Enis Destan,FWD,HUL
+2026/27,641,Ilyas Ansah,FWD,HUL
+2026/27,299,Mason Burstow,FWD,HUL
+2026/27,295,Oli McBurnie,FWD,HUL
+2026/27,642,Robinio Vaz,FWD,HUL
+2026/27,322,Ali Al-Hamadi,FWD,IPS
+2026/27,320,Chuba Akpom,FWD,IPS
+2026/27,316,Emersonn Correia da Silva,FWD,IPS
+2026/27,317,George Hirst,FWD,IPS
+2026/27,321,Sindre Walle Egeli,FWD,IPS
+2026/27,646,Zian Flemming,FWD,IPS
+2026/27,346,Dominic Calvert-Lewin,FWD,LEE
+2026/27,348,Joël Piroe,FWD,LEE
+2026/27,347,Lukas Nmecha,FWD,LEE
+2026/27,349,Mateo Joseph Fernández-Regatillo,FWD,LEE
+2026/27,379,Alexander Isak,FWD,LIV
+2026/27,380,Hugo Ekitiké,FWD,LIV
+2026/27,382,Jayden Danns,FWD,LIV
+2026/27,411,Erling Haaland,FWD,MCI
+2026/27,439,Benjamin Sesko,FWD,MUN
+2026/27,441,Chido Obi,FWD,MUN
+2026/27,440,Joshua Zirkzee,FWD,MUN
+2026/27,682,Afner Bernardinho Cá,FWD,NEW
+2026/27,649,Matias Fernandez-Pardo,FWD,NEW
+2026/27,463,Nick Woltemade,FWD,NEW
+2026/27,466,Sean Neave,FWD,NEW
+2026/27,665,Vakhtang Salia,FWD,NEW
+2026/27,465,William Osula,FWD,NEW
+2026/27,464,Yoane Wissa,FWD,NEW
+2026/27,493,Arnaud Kalimuendo,FWD,NFO
+2026/27,490,Chris Wood,FWD,NFO
+2026/27,491,Igor Jesus Maciel da Cruz,FWD,NFO
+2026/27,167,Liam Delap,FWD,NFO
+2026/27,552,Brian Brobbey,FWD,SUN
+2026/27,651,Juan Angulo,FWD,SUN
+2026/27,553,Wilson Isidor,FWD,SUN
+2026/27,528,Dane Scarlett,FWD,TOT
+2026/27,526,Dominic Solanke-Mitchell,FWD,TOT
+2026/27,401,Omar Marmoush,FWD,TOT
+2026/27,527,Richarlison de Andrade,FWD,TOT
+2026/27,1,David Raya Martín,GKP,ARS
+2026/27,3,Illan Meslier,GKP,ARS
+2026/27,2,Kepa Arrizabalaga Revuelta,GKP,ARS
+2026/27,663,James Wright,GKP,AVL
+2026/27,29,Marco Bizot,GKP,AVL
+2026/27,597,Zion Suzuki,GKP,AVL
+2026/27,109,Bart Verbruggen,GKP,BHA
+2026/27,111,Jason Steele,GKP,BHA
+2026/27,58,Fraser Forster,GKP,BOU
+2026/27,615,Michele Di Gregorio,GKP,BOU
+2026/27,59,Will Dennis,GKP,BOU
+2026/27,57,Đorđe Petrović,GKP,BOU
+2026/27,82,Caoimhín Kelleher,GKP,BRE
+2026/27,661,Ellery Balcombe,GKP,BRE
+2026/27,83,Hákon Rafn Valdimarsson,GKP,BRE
+2026/27,28,Emiliano Martínez Romero,GKP,CHE
+2026/27,141,Filip Jörgensen,GKP,CHE
+2026/27,557,Mike Penders,GKP,CHE
+2026/27,140,Robert Lynch Sánchez,GKP,CHE
+2026/27,669,Teddy Sharman-Lowe,GKP,CHE
+2026/27,172,Ben Wilson,GKP,COV
+2026/27,110,Carl Rushworth,GKP,COV
+2026/27,623,Dan Bentley,GKP,COV
+2026/27,171,Oliver Dovin,GKP,COV
+2026/27,198,Dean Henderson,GKP,CRY
+2026/27,559,Remi Matthews,GKP,CRY
+2026/27,199,Walter Benítez,GKP,CRY
+2026/27,676,George Pickford,GKP,EVE
+2026/27,226,Jordan Pickford,GKP,EVE
+2026/27,227,Mark Travers,GKP,EVE
+2026/27,228,Tom King,GKP,EVE
+2026/27,252,Alfie McNally,GKP,FUL
+2026/27,251,Benjamin Lecomte,GKP,FUL
+2026/27,250,Bernd Leno,GKP,FUL
+2026/27,673,Dino Kaiser,GKP,FUL
+2026/27,273,Dillon Phillips,GKP,HUL
+2026/27,275,Harvey Cartwright,GKP,HUL
+2026/27,274,Jack Butland,GKP,HUL
+2026/27,571,Konstantinos Tzolakis,GKP,HUL
+2026/27,276,Thimothée Lo-Tutala,GKP,HUL
+2026/27,301,Alex Palmer,GKP,IPS
+2026/27,300,Christian Walton,GKP,IPS
+2026/27,302,David Button,GKP,IPS
+2026/27,562,Kayne van Oevelen,GKP,IPS
+2026/27,564,Kjell Scherpen,GKP,IPS
+2026/27,626,Alex Cairns,GKP,LEE
+2026/27,385,James Trafford,GKP,LEE
+2026/27,326,Lucas Estella Perri,GKP,LEE
+2026/27,627,Michael Zetterer,GKP,LEE
+2026/27,350,Alisson Becker,GKP,LIV
+2026/27,353,Armin Pecsi,GKP,LIV
+2026/27,352,Freddie Woodman,GKP,LIV
+2026/27,351,Giorgi Mamardashvili,GKP,LIV
+2026/27,355,Harvey Davies,GKP,LIV
+2026/27,354,Vitezslav Jaros,GKP,LIV
+2026/27,587,Gerónimo Rulli,GKP,MCI
+2026/27,384,Gianluigi Donnarumma,GKP,MCI
+2026/27,386,Marcus Bettinelli,GKP,MCI
+2026/27,413,Altay Bayındır,GKP,MUN
+2026/27,325,Karl Darlow,GKP,MUN
+2026/27,412,Senne Lammens,GKP,MUN
+2026/27,414,Tom Heaton,GKP,MUN
+2026/27,444,Ewen Jaouen,GKP,NEW
+2026/27,566,Lukás Hornícek,GKP,NEW
+2026/27,443,Mark Gillespie,GKP,NEW
+2026/27,442,Nick Pope,GKP,NEW
+2026/27,468,John Victor Maciel Furtado,GKP,NFO
+2026/27,467,Matz Sels,GKP,NFO
+2026/27,590,Steven Benda,GKP,NFO
+2026/27,530,Anthony Patterson,GKP,SUN
+2026/27,531,Melker Ellborg,GKP,SUN
+2026/27,529,Robin Roefs,GKP,SUN
+2026/27,496,Antonín Kinský,GKP,TOT
+2026/27,495,Brandon Austin,GKP,TOT
+2026/27,494,Guglielmo Vicario,GKP,TOT
+2026/27,671,Luca Gunter,GKP,TOT
+2026/27,497,Martin Dubravka,GKP,TOT
+2026/27,452,Bruno Guimarães Rodriguez Moura,MID,ARS
+2026/27,12,Bukayo Saka,MID,ARS
+2026/27,554,Christos Tzolis,MID,ARS
+2026/27,13,Declan Rice,MID,ARS
+2026/27,14,Eberechi Eze,MID,ARS
+2026/27,22,Ethan Nwaneri,MID,ARS
+2026/27,23,Fábio Ferreira Vieira,MID,ARS
+2026/27,18,Gabriel Martinelli Silva,MID,ARS
+2026/27,15,Martin Ødegaard,MID,ARS
+2026/27,19,Martín Zubimendi Ibáñez,MID,ARS
+2026/27,20,Max Dowman,MID,ARS
+2026/27,17,Mikel Merino Zazón,MID,ARS
+2026/27,7,Myles Lewis-Skelly,MID,ARS
+2026/27,16,Noni Madueke,MID,ARS
+2026/27,24,Reiss Nelson,MID,ARS
+2026/27,160,Alejandro Garnacho Ferreyra,MID,AVL
+2026/27,52,Alysson Edward Franco da Rocha dos Santos,MID,AVL
+2026/27,48,Amadou Onana,MID,AVL
+2026/27,47,Boubacar Kamara,MID,AVL
+2026/27,50,Bradley Burrowes,MID,AVL
+2026/27,41,Emiliano Buendía Stati,MID,AVL
+2026/27,51,George Hemmings,MID,AVL
+2026/27,631,Ibrahim Mbaye,MID,AVL
+2026/27,54,Joao Gomes,MID,AVL
+2026/27,53,Johan Manzambi,MID,AVL
+2026/27,45,John McGinn,MID,AVL
+2026/27,35,Lamare Bogarde,MID,AVL
+2026/27,44,Leon Bailey,MID,AVL
+2026/27,617,Leon Goretzka,MID,AVL
+2026/27,606,Luka Lynch,MID,AVL
+2026/27,46,Ross Barkley,MID,AVL
+2026/27,49,Samuel Iling-Junior,MID,AVL
+2026/27,624,Amario Cozier-Duberry,MID,BHA
+2026/27,127,Diego Gómez Amarilla,MID,BHA
+2026/27,128,Facundo Buonanotte,MID,BHA
+2026/27,652,Femi Azeez,MID,BHA
+2026/27,132,Harry Howell,MID,BHA
+2026/27,600,Ibrahim Osman,MID,BHA
+2026/27,123,Jack Hinshelwood,MID,BHA
+2026/27,632,José María Andrés Baixauli,MID,BHA
+2026/27,608,Malick Yalcouyé,MID,BHA
+2026/27,126,Matt O'Riley,MID,BHA
+2026/27,121,Mitoma Kaoru,MID,BHA
+2026/27,134,Nehemiah Oriola,MID,BHA
+2026/27,124,Pascal Groß,MID,BHA
+2026/27,133,Tom Watson,MID,BHA
+2026/27,122,Yankuba Minteh,MID,BHA
+2026/27,129,Yasin Ayari,MID,BHA
+2026/27,658,Younes Ibrahim,MID,BHA
+2026/27,135,Zadok Yohanna,MID,BHA
+2026/27,69,Alex Scott,MID,BOU
+2026/27,76,Alex Tóth,MID,BOU
+2026/27,77,Amine Adli,MID,BOU
+2026/27,72,Ben Gannon-Doak,MID,BOU
+2026/27,74,David Brooks,MID,BOU
+2026/27,78,Junior Kroupi,MID,BOU
+2026/27,70,Justin Kluivert,MID,BOU
+2026/27,71,Lewis Cook,MID,BOU
+2026/27,68,Marcus Tavernier,MID,BOU
+2026/27,67,Rayan Vitor Simplício Rocha,MID,BOU
+2026/27,75,Ryan Christie,MID,BOU
+2026/27,73,Tyler Adams,MID,BOU
+2026/27,99,Antoni Milambo,MID,BRE
+2026/27,95,Dango Ouattara,MID,BRE
+2026/27,100,Fábio Freitas Gouveia Carvalho,MID,BRE
+2026/27,657,Gustavo Nunes Fernandes Gomes,MID,BRE
+2026/27,105,Jaidon Anthony,MID,BRE
+2026/27,103,Josh Dasilva,MID,BRE
+2026/27,86,Keane Lewis-Potter,MID,BRE
+2026/27,94,Kevin Schade,MID,BRE
+2026/27,556,Mamadou Sangaré,MID,BRE
+2026/27,97,Mathias Jensen,MID,BRE
+2026/27,96,Mikkel Damsgaard,MID,BRE
+2026/27,98,Vitaly Janelt,MID,BRE
+2026/27,102,Yehor Yarmoliuk,MID,BRE
+2026/27,154,Cole Palmer,MID,CHE
+2026/27,163,Dário Luís Essugo,MID,CHE
+2026/27,157,Estêvão Almeida de Oliveira Gonçalves,MID,CHE
+2026/27,164,Geovany Quenda,MID,CHE
+2026/27,158,Jamie Bynoe-Gittens,MID,CHE
+2026/27,101,Jordan Henderson,MID,CHE
+2026/27,662,Mahdi Nicoll-Jazuli,MID,CHE
+2026/27,159,Moisés Caicedo Corozo,MID,CHE
+2026/27,40,Morgan Rogers,MID,CHE
+2026/27,156,Pedro Lomba Neto,MID,CHE
+2026/27,161,Roméo Lavia,MID,CHE
+2026/27,568,Valentín Barco,MID,CHE
+2026/27,574,Caleb Yirenkyi,MID,COV
+2026/27,186,Ephron Mason-Clark,MID,COV
+2026/27,104,Frank Onyeka,MID,COV
+2026/27,189,George Shepherd,MID,COV
+2026/27,584,Gustavo Hamer,MID,COV
+2026/27,183,Jack Rudoni,MID,COV
+2026/27,187,Josh Eccles,MID,COV
+2026/27,192,Kai Andrews,MID,COV
+2026/27,190,Loum Tchaouna,MID,COV
+2026/27,184,Matt Grimes,MID,COV
+2026/27,191,Raphael Borges Rodrigues,MID,COV
+2026/27,185,Tatsuhiro Sakamoto,MID,COV
+2026/27,188,Victor Torp,MID,COV
+2026/27,655,Yann Gboho,MID,COV
+2026/27,210,Adam Wharton,MID,CRY
+2026/27,218,Cheick Doucouré,MID,CRY
+2026/27,214,Daichi Kamada,MID,CRY
+2026/27,636,Darío Osorio,MID,CRY
+2026/27,241,Dwight McNeil,MID,CRY
+2026/27,42,Evann Guessand,MID,CRY
+2026/27,208,Ismaïla Sarr,MID,CRY
+2026/27,213,Jefferson Lerma Solís,MID,CRY
+2026/27,219,Jesurun Rak-Sakyi,MID,CRY
+2026/27,221,Joél Drakes-Thomas,MID,CRY
+2026/27,215,Justin Devenny,MID,CRY
+2026/27,217,Matheus França de Oliveira,MID,CRY
+2026/27,635,Quinten Timber,MID,CRY
+2026/27,216,Romain Esse,MID,CRY
+2026/27,212,Will Hughes,MID,CRY
+2026/27,211,Yéremy Pino Santos,MID,CRY
+2026/27,594,Zavier Gozo,MID,CRY
+2026/27,654,Braiden Graham,MID,EVE
+2026/27,209,Brennan Johnson,MID,EVE
+2026/27,243,Carlos Alcaraz Durán,MID,EVE
+2026/27,21,Christian Nørgaard,MID,EVE
+2026/27,244,Harrison Armstrong,MID,EVE
+2026/27,247,Hayden Hackney,MID,EVE
+2026/27,238,Jack Grealish,MID,EVE
+2026/27,239,James Garner,MID,EVE
+2026/27,236,Kiernan Dewsbury-Hall,MID,EVE
+2026/27,246,Merlin Röhl,MID,EVE
+2026/27,245,Tyler Dibling,MID,EVE
+2026/27,242,Tyrique George,MID,EVE
+2026/27,261,Alex Iwobi,MID,FUL
+2026/27,570,César Palacios,MID,FUL
+2026/27,680,Dan Casey,MID,FUL
+2026/27,262,Emile Smith Rowe,MID,FUL
+2026/27,270,Harrison Reed,MID,FUL
+2026/27,638,Hugo Larsson,MID,FUL
+2026/27,268,Josh King,MID,FUL
+2026/27,263,Kevin Santos Lopes de Macedo,MID,FUL
+2026/27,625,Macaulay Zepa,MID,FUL
+2026/27,639,Manuel Ángel Morán Ibáñez,MID,FUL
+2026/27,264,Oscar Bobb,MID,FUL
+2026/27,265,Sander Berge,MID,FUL
+2026/27,579,Shea Charles,MID,FUL
+2026/27,266,Tom Cairney,MID,FUL
+2026/27,292,Abdülkadir Ömür,MID,HUL
+2026/27,293,Abu Kamara,MID,HUL
+2026/27,645,Christos Mouzakitis,MID,HUL
+2026/27,297,Darko Gyabi,MID,HUL
+2026/27,296,David Akintola,MID,HUL
+2026/27,291,Eliot Matazo,MID,HUL
+2026/27,577,Elliot Stroud,MID,HUL
+2026/27,561,Hidemasa Morita,MID,HUL
+2026/27,576,Jens Hjertø-Dahl,MID,HUL
+2026/27,340,Joe Gelhardt,MID,HUL
+2026/27,288,Kieran Dowell,MID,HUL
+2026/27,287,Liam Millar,MID,HUL
+2026/27,589,Lucas Gourna-Douath,MID,HUL
+2026/27,289,Matt Crooks,MID,HUL
+2026/27,286,Mohamed Belloumi,MID,HUL
+2026/27,618,Mohamed-Ali Cho,MID,HUL
+2026/27,290,Regan Slater,MID,HUL
+2026/27,644,Sorba Thomas,MID,HUL
+2026/27,240,Tim Iroegbunam,MID,HUL
+2026/27,294,Óscar Zambrano,MID,HUL
+2026/27,315,Abdul Fatawu,MID,IPS
+2026/27,324,Anis Mehmeti,MID,IPS
+2026/27,310,Azor Matusiwa,MID,IPS
+2026/27,601,Cameron Humphreys,MID,IPS
+2026/27,314,Chiedozie Ogbene,MID,IPS
+2026/27,563,Daizen Maeda,MID,IPS
+2026/27,619,Exequiel Palacios,MID,IPS
+2026/27,572,Florentino Ibrain Morris Luís,MID,IPS
+2026/27,313,Jack Clarke,MID,IPS
+2026/27,312,Jack Taylor,MID,IPS
+2026/27,318,Jaden Philogene,MID,IPS
+2026/27,591,Julio Enciso,MID,IPS
+2026/27,323,Kasey McAteer,MID,IPS
+2026/27,309,Marcelino Núñez,MID,IPS
+2026/27,319,Sam Szmodics,MID,IPS
+2026/27,267,Saša Lukić,MID,IPS
+2026/27,311,Wes Burns,MID,IPS
+2026/27,603,Alfie Cresswell,MID,LEE
+2026/27,335,Anton Stach,MID,LEE
+2026/27,337,Brenden Aaronson,MID,LEE
+2026/27,343,Daniel James,MID,LEE
+2026/27,338,Ethan Ampadu,MID,LEE
+2026/27,260,Harry Wilson,MID,LEE
+2026/27,344,Ilia Gruev,MID,LEE
+2026/27,342,Jack Harrison,MID,LEE
+2026/27,648,Jean-Mattéo Bahoya,MID,LEE
+2026/27,336,Noah Okafor,MID,LEE
+2026/27,339,Sean Longstaff,MID,LEE
+2026/27,345,Tanaka Ao,MID,LEE
+2026/27,341,Wilfried Gnonto,MID,LEE
+2026/27,372,Alexis Mac Allister,MID,LIV
+2026/27,628,Bradley Barcola,MID,LIV
+2026/27,367,Cody Gakpo,MID,LIV
+2026/27,373,Curtis Jones,MID,LIV
+2026/27,368,Dominik Szoboszlai,MID,LIV
+2026/27,374,Endo Wataru,MID,LIV
+2026/27,370,Federico Chiesa,MID,LIV
+2026/27,366,Florian Wirtz,MID,LIV
+2026/27,383,Harvey Elliott,MID,LIV
+2026/27,378,James McConnell,MID,LIV
+2026/27,381,Lewis Koumas,MID,LIV
+2026/27,369,Rio Ngumoha,MID,LIV
+2026/27,371,Ryan Gravenberch,MID,LIV
+2026/27,376,Stefan Bajčetić Maquieira,MID,LIV
+2026/27,375,Trey Nyoni,MID,LIV
+2026/27,377,Victor Munoz,MID,LIV
+2026/27,629,Allan Andrade Elias,MID,MCI
+2026/27,397,Antoine Semenyo,MID,MCI
+2026/27,616,Ayyoub Bouaddi,MID,MCI
+2026/27,407,Claudio Echeverri,MID,MCI
+2026/27,409,Divine Mukasa,MID,MCI
+2026/27,481,Elliot Anderson,MID,MCI
+2026/27,155,Enzo Fernández,MID,MCI
+2026/27,653,Floyd Samba,MID,MCI
+2026/27,237,Iliman Ndiaye,MID,MCI
+2026/27,410,Jeremy Monga,MID,MCI
+2026/27,400,Jérémy Doku,MID,MCI
+2026/27,408,Kalvin Phillips,MID,MCI
+2026/27,406,Mateo Kovačić,MID,MCI
+2026/27,398,Phil Foden,MID,MCI
+2026/27,399,Rayan Cherki,MID,MCI
+2026/27,402,Rodrigo 'Rodri' Hernandez Cascante,MID,MCI
+2026/27,621,Ryan McAidoo,MID,MCI
+2026/27,404,Tijjani Reijnders,MID,MCI
+2026/27,431,Amad Diallo,MID,MUN
+2026/27,162,Andrey Nascimento dos Santos,MID,MUN
+2026/27,437,Bendito Mantato,MID,MUN
+2026/27,426,Bruno Borges Fernandes,MID,MUN
+2026/27,427,Bryan Mbeumo,MID,MUN
+2026/27,131,Carlos Baleba,MID,MUN
+2026/27,434,Jack Fletcher,MID,MUN
+2026/27,432,Kobbie Mainoo,MID,MUN
+2026/27,433,Manuel Ugarte Ribeiro,MID,MUN
+2026/27,429,Marcus Rashford,MID,MUN
+2026/27,430,Mason Mount,MID,MUN
+2026/27,428,Matheus Santos Carneiro da Cunha,MID,MUN
+2026/27,415,Patrick Dorgu,MID,MUN
+2026/27,435,Shea Lacey,MID,MUN
+2026/27,436,Toby Collyer,MID,MUN
+2026/27,438,Tyler Fletcher,MID,MUN
+2026/27,43,Youri Tielemans,MID,MUN
+2026/27,565,Aladji Bamba,MID,NEW
+2026/27,454,Anthony Elanga,MID,NEW
+2026/27,461,Bazoumana Touré,MID,NEW
+2026/27,453,Harvey Barnes,MID,NEW
+2026/27,457,Jacob Murphy,MID,NEW
+2026/27,456,Jacob Ramsey,MID,NEW
+2026/27,460,Joe Willock,MID,NEW
+2026/27,458,Joelinton Cássio Apolinário de Lira,MID,NEW
+2026/27,667,Kyran Thompson,MID,NEW
+2026/27,459,Lewis Miley,MID,NEW
+2026/27,659,Mason Miley,MID,NEW
+2026/27,666,Michael Mills,MID,NEW
+2026/27,405,Nico González Iglesias,MID,NEW
+2026/27,462,Sean Steur,MID,NEW
+2026/27,482,Callum Hudson-Odoi,MID,NFO
+2026/27,483,Dan Ndoye,MID,NFO
+2026/27,485,Dilane Bakwa,MID,NFO
+2026/27,679,Grady McDonnell,MID,NFO
+2026/27,488,Ibrahim Sangaré,MID,NFO
+2026/27,486,James McAtee,MID,NFO
+2026/27,480,Morgan Gibbs-White,MID,NFO
+2026/27,487,Nicolás Domínguez,MID,NFO
+2026/27,484,Omari Hutchinson,MID,NFO
+2026/27,489,Ryan Yates,MID,NFO
+2026/27,567,Xaver Schlager,MID,NFO
+2026/27,674,Alan Browne,MID,SUN
+2026/27,549,Chemsdine Talbi,MID,SUN
+2026/27,548,Chris Rigg,MID,SUN
+2026/27,550,Djiamgone Jocelin Ta Bi,MID,SUN
+2026/27,542,Enzo Le Fée,MID,SUN
+2026/27,544,Granit Xhaka,MID,SUN
+2026/27,543,Habib Diarra,MID,SUN
+2026/27,614,Jules Ahoka,MID,SUN
+2026/27,650,Malick Fofana,MID,SUN
+2026/27,551,Nilson Angulo,MID,SUN
+2026/27,545,Noah Sadiki,MID,SUN
+2026/27,547,Romaine Mundle,MID,SUN
+2026/27,546,Simon Adingra,MID,SUN
+2026/27,675,Tom Proctor,MID,SUN
+2026/27,668,Tymur Tutierov,MID,SUN
+2026/27,522,Archie Gray,MID,TOT
+2026/27,524,Callum Olusesi,MID,TOT
+2026/27,519,Conor Gallagher,MID,TOT
+2026/27,521,Dejan Kulusevski,MID,TOT
+2026/27,515,James Maddison,MID,TOT
+2026/27,604,Luca Williams-Barnett,MID,TOT
+2026/27,520,Lucas Bergvall,MID,TOT
+2026/27,525,Mateus Fernandes,MID,TOT
+2026/27,514,Mathys Tel,MID,TOT
+2026/27,523,Mikey Moore,MID,TOT
+2026/27,512,Mohammed Kudus,MID,TOT
+2026/27,578,Mykhailo Mudryk,MID,TOT
+2026/27,518,Pape Matar Sarr,MID,TOT
+2026/27,516,Rodrigo Bentancur,MID,TOT
+2026/27,455,Sandro Tonali,MID,TOT
+2026/27,403,Sávio Moreira de Oliveira,MID,TOT
+2026/27,517,Wilson Odobert,MID,TOT
+2026/27,513,Xavi Simons,MID,TOT

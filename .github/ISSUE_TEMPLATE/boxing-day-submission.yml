@@ -1,0 +1,277 @@
+name: "Boxing Day 2026/27 submission"
+description: "Submit your Boxing Day predictions and squad"
+title: "[Boxing Day 2026/27] "
+labels: ["boxing-day-submission"]
+body:
+  - type: markdown
+    attributes:
+      value: "Boxing Day 2026/27 — fill in every field below. You can edit this issue any time before 12:30 UK / 13:30 Norway time on the 26th to change your answers; it will be re-checked automatically. After that deadline, edits are no longer accepted. For player names, use the exact spelling from the eligible-players list linked from the site."
+  - type: input
+    id: player_name
+    attributes:
+      label: "Your name [[player_name]]"
+      placeholder: "e.g. Kriss"
+    validations:
+      required: true
+  - type: input
+    id: kamper_129083
+    attributes:
+      label: "AVL vs LEE — predicted score [[kamper:129083]]"
+      placeholder: "e.g. 2-1"
+    validations:
+      required: true
+  - type: input
+    id: kamper_129086
+    attributes:
+      label: "EVE vs SUN — predicted score [[kamper:129086]]"
+      placeholder: "e.g. 2-1"
+    validations:
+      required: true
+  - type: input
+    id: kamper_129087
+    attributes:
+      label: "FUL vs BHA — predicted score [[kamper:129087]]"
+      placeholder: "e.g. 2-1"
+    validations:
+      required: true
+  - type: input
+    id: kamper_129089
+    attributes:
+      label: "IPS vs BRE — predicted score [[kamper:129089]]"
+      placeholder: "e.g. 2-1"
+    validations:
+      required: true
+  - type: input
+    id: kamper_129092
+    attributes:
+      label: "TOT vs BOU — predicted score [[kamper:129092]]"
+      placeholder: "e.g. 2-1"
+    validations:
+      required: true
+  - type: input
+    id: kamper_129088
+    attributes:
+      label: "HUL vs LIV — predicted score [[kamper:129088]]"
+      placeholder: "e.g. 2-1"
+    validations:
+      required: true
+  - type: input
+    id: kamper_129091
+    attributes:
+      label: "NEW vs MCI — predicted score [[kamper:129091]]"
+      placeholder: "e.g. 2-1"
+    validations:
+      required: true
+  - type: input
+    id: kamper_129084
+    attributes:
+      label: "COV vs CHE — predicted score [[kamper:129084]]"
+      placeholder: "e.g. 2-1"
+    validations:
+      required: true
+  - type: input
+    id: kamper_129090
+    attributes:
+      label: "MUN vs NFO — predicted score [[kamper:129090]]"
+      placeholder: "e.g. 2-1"
+    validations:
+      required: true
+  - type: input
+    id: kamper_129085
+    attributes:
+      label: "CRY vs ARS — predicted score [[kamper:129085]]"
+      placeholder: "e.g. 2-1"
+    validations:
+      required: true
+  - type: input
+    id: cat_gule_kort
+    attributes:
+      label: "Correct number of yellow cards [[cat:gule_kort]]"
+      placeholder: "e.g. 34"
+    validations:
+      required: true
+  - type: input
+    id: cat_rode_kort
+    attributes:
+      label: "Correct number of red cards [[cat:rode_kort]]"
+      placeholder: "e.g. 34"
+    validations:
+      required: true
+  - type: input
+    id: cat_straffer
+    attributes:
+      label: "Correct number of penalties [[cat:straffer]]"
+      placeholder: "e.g. 34"
+    validations:
+      required: true
+  - type: dropdown
+    id: cat_lag_flest_gule
+    attributes:
+      label: "Team with most yellow cards [[cat:lag_flest_gule]]"
+      options:
+        - "Arsenal"
+        - "Aston Villa"
+        - "Bournemouth"
+        - "Brentford"
+        - "Brighton & Hove Albion"
+        - "Chelsea"
+        - "Coventry City"
+        - "Crystal Palace"
+        - "Everton"
+        - "Fulham"
+        - "Hull City"
+        - "Ipswich Town"
+        - "Leeds United"
+        - "Liverpool"
+        - "Manchester City"
+        - "Manchester United"
+        - "Newcastle United"
+        - "Nottingham Forest"
+        - "Sunderland"
+        - "Tottenham Hotspur"
+    validations:
+      required: true
+  - type: dropdown
+    id: cat_kamp_flest_kort
+    attributes:
+      label: "Match with most cards [[cat:kamp_flest_kort]]"
+      options:
+        - "AVL vs LEE"
+        - "EVE vs SUN"
+        - "FUL vs BHA"
+        - "IPS vs BRE"
+        - "TOT vs BOU"
+        - "HUL vs LIV"
+        - "NEW vs MCI"
+        - "COV vs CHE"
+        - "MUN vs NFO"
+        - "CRY vs ARS"
+    validations:
+      required: true
+  - type: dropdown
+    id: cat_lag_flest_scoringer
+    attributes:
+      label: "Team with most goals scored [[cat:lag_flest_scoringer]]"
+      options:
+        - "Arsenal"
+        - "Aston Villa"
+        - "Bournemouth"
+        - "Brentford"
+        - "Brighton & Hove Albion"
+        - "Chelsea"
+        - "Coventry City"
+        - "Crystal Palace"
+        - "Everton"
+        - "Fulham"
+        - "Hull City"
+        - "Ipswich Town"
+        - "Leeds United"
+        - "Liverpool"
+        - "Manchester City"
+        - "Manchester United"
+        - "Newcastle United"
+        - "Nottingham Forest"
+        - "Sunderland"
+        - "Tottenham Hotspur"
+    validations:
+      required: true
+  - type: dropdown
+    id: cat_kamp_flest_scoringer
+    attributes:
+      label: "Match with most goals [[cat:kamp_flest_scoringer]]"
+      options:
+        - "AVL vs LEE"
+        - "EVE vs SUN"
+        - "FUL vs BHA"
+        - "IPS vs BRE"
+        - "TOT vs BOU"
+        - "HUL vs LIV"
+        - "NEW vs MCI"
+        - "COV vs CHE"
+        - "MUN vs NFO"
+        - "CRY vs ARS"
+    validations:
+      required: true
+  - type: input
+    id: cat_clean_sheets
+    attributes:
+      label: "Total number of clean sheets [[cat:clean_sheets]]"
+      placeholder: "e.g. 34"
+    validations:
+      required: true
+  - type: input
+    id: cat_totalt_mal
+    attributes:
+      label: "Total number of goals [[cat:totalt_mal]]"
+      placeholder: "e.g. 34"
+    validations:
+      required: true
+  - type: input
+    id: cat_spiller_mest_fpl
+    attributes:
+      label: "Player with most FPL points [[cat:spiller_mest_fpl]]"
+      placeholder: "Full name (club) - see the eligible-players list on the site"
+    validations:
+      required: true
+  - type: input
+    id: cat_keeper_flest_saves
+    attributes:
+      label: "Goalkeeper with most saves (FPL) [[cat:keeper_flest_saves]]"
+      placeholder: "Full name (club) - see the eligible-players list on the site"
+    validations:
+      required: true
+  - type: dropdown
+    id: cat_kamp_flest_skudd
+    attributes:
+      label: "Match with most shots [[cat:kamp_flest_skudd]]"
+      options:
+        - "AVL vs LEE"
+        - "EVE vs SUN"
+        - "FUL vs BHA"
+        - "IPS vs BRE"
+        - "TOT vs BOU"
+        - "HUL vs LIV"
+        - "NEW vs MCI"
+        - "COV vs CHE"
+        - "MUN vs NFO"
+        - "CRY vs ARS"
+    validations:
+      required: true
+  - type: dropdown
+    id: cat_kamp_flest_pasninger
+    attributes:
+      label: "Match with most passes [[cat:kamp_flest_pasninger]]"
+      options:
+        - "AVL vs LEE"
+        - "EVE vs SUN"
+        - "FUL vs BHA"
+        - "IPS vs BRE"
+        - "TOT vs BOU"
+        - "HUL vs LIV"
+        - "NEW vs MCI"
+        - "COV vs CHE"
+        - "MUN vs NFO"
+        - "CRY vs ARS"
+    validations:
+      required: true
+  - type: input
+    id: cat_hoyeste_ballbesittelse
+    attributes:
+      label: "Highest possession (%) [[cat:hoyeste_ballbesittelse]]"
+      placeholder: "e.g. 34"
+    validations:
+      required: true
+  - type: input
+    id: cat_var_omgjoringer
+    attributes:
+      label: "Number of VAR overturns [[cat:var_omgjoringer]]"
+      placeholder: "e.g. 34"
+    validations:
+      required: true
+  - type: textarea
+    id: squad
+    attributes:
+      label: "FPL score — your 11-player squad [[squad]]"
+      placeholder: "One player per line, format: Full Name (CLUB), e.g. David Raya (ARS)"
+    validations:
+      required: true
