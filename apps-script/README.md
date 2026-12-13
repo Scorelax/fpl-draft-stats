@@ -3,33 +3,57 @@
 The Boxing Day and Table Predictions pages have their forms built in. GitHub Pages can only serve files, so something else has to receive a submission and write it to this repo, holding a GitHub token the public page must never see. That's this script. It runs free on a Google account.
 
 ```
-page form --POST--> Apps Script (holds the GitHub token) --repository_dispatch--> GitHub Actions
-          <--{ok}--                                          .github/workflows/submissions.yml
-                                                             validates + commits submissions.csv
+page form --POST--> Apps Script                --repository_dispatch--> GitHub Actions
+          <--{ok}--  checks the Google sign-in,                        .github/workflows/submissions.yml
+                     holds the GitHub token                            validates + commits submissions.csv
 ```
 
-- Nobody needs an account or a code: players pick their name from the list (everyone who has played before) or choose "New player…" and type it. Every submission is a commit in this repo, so a wrong one can be seen and undone.
-- `Code.gs` contains no secrets, which is why it can sit in this public repo. The one secret, the GitHub token, is a script property set in the Apps Script editor.
+- **Players sign in with Google.** The first time an account submits, it's linked to the name it chose (from everyone who has played before, or "New player…"). After that, signing in is enough: the name fills in by itself on any device, and no other account can submit under it. The link is kept in the script, not in the browser, so clearing cookies or switching phones doesn't lose it.
+- **Who's linked to whom** is listed under the script's *Script properties* as `USER_<email>` = name. Email addresses never go to GitHub; only the player name does.
+- `Code.gs` contains no secrets, which is why it can sit in this public repo. The one secret, the GitHub token, is a script property.
 - Validation happens on the page (instant feedback) and again on GitHub (authoritative): `boxing-day/scripts/process_submission.py` and `table-predictions/scripts/process_submission.py`. A submission that fails the GitHub check fails the workflow run, and GitHub emails the repo owner.
 
-## One-time setup (about 10 minutes)
+## One-time setup
 
-1. **GitHub token.** Go to GitHub → Settings → Developer settings → Fine-grained tokens → *Generate new token*.
-   - Repository access: *Only select repositories* → `Scorelax/fpl-draft-stats`.
-   - Permissions → Repository permissions → **Contents: Read and write**. Nothing else.
-   - Pick an expiry. When it runs out, submissions fail with "GitHub answered 401" until you put a new token in step 4.
-   - This is the only token. It belongs to the script, not to any player, and it's made once.
-2. **Script.** Go to https://script.google.com → *New project*. Replace everything in `Code.gs` with this folder's `Code.gs`, then rename the project, e.g. "Draftligaen submissions".
-3. **Deploy.** Click *Deploy* → *New deployment*. For type, choose *Web app*, then set:
+### 1. GitHub token
+GitHub → Settings → Developer settings → Fine-grained tokens → *Generate new token*.
+- Repository access: *Only select repositories* → `Scorelax/fpl-draft-stats`.
+- Permissions → Repository permissions → **Contents: Read and write**. Nothing else.
+- Pick an expiry. When it runs out, submissions fail with "GitHub answered 401" until you put a new token in the script properties.
+
+This is the only token. It belongs to the script, not to any player.
+
+### 2. "Sign in with Google" client ID (Google Cloud, free)
+1. Open https://console.cloud.google.com → project picker at the top → *New project*. Name it, e.g. "Draftligaen", then *Create* and make sure it's selected.
+2. Search for **Google Auth Platform** and open it → *Get started*:
+   - App name: "Draftligaen". User support email: yours.
+   - Audience: **External**.
+   - Contact email: yours. Agree, then *Create*.
+3. *Audience* → **Publish app** → confirm, so the status says *In production*. Without this, only test users you list can sign in. The pages only ask for name and email, so Google doesn't need to review anything.
+4. *Clients* → *Create client*:
+   - Application type: **Web application**. Name: anything.
+   - Authorized JavaScript origins → *Add URI* → `https://scorelax.github.io` (exactly that, with no path or trailing slash).
+   - *Create*, then copy the **Client ID** (`….apps.googleusercontent.com`). It isn't secret.
+
+New origins can take a few minutes to start working.
+
+### 3. The script
+1. https://script.google.com → *New project*. Replace everything in `Code.gs` with this folder's `Code.gs`, and rename the project, e.g. "Draftligaen submissions".
+2. *Project Settings* (gear icon) → *Script properties* → add:
+   - `GITHUB_TOKEN` = the token from step 1
+   - `GOOGLE_CLIENT_ID` = the Client ID from step 2
+3. *Deploy* → *New deployment* → type *Web app*, with:
    - Execute as: **Me**
    - Who has access: **Anyone**
 
-   Click *Deploy*, authorize it with your Google account, and copy the **Web app URL** (`https://script.google.com/macros/s/…/exec`).
-4. **Token.** In the editor, open *Project Settings* (gear icon) → *Script properties* → add `GITHUB_TOKEN` = the token from step 1.
-5. **Switch the pages on.** Put the Web app URL in `SUBMIT_URL` at the top of `submit-client.js` (repo root), then commit and push.
+   Click *Deploy*, authorize it, and copy the **Web app URL** (`https://script.google.com/macros/s/…/exec`).
+
+### 4. Switch the pages on
+At the top of `submit-client.js` (repo root), set `SUBMIT_URL` to the Web app URL and `GOOGLE_CLIENT_ID` to the Client ID. Then commit and push.
 
 ## Day to day
 
-- **New player:** nothing to do. They choose "New player…" and type their name. Next time, their name is in the list.
+- **New player:** nothing to do. They sign in, choose "New player…" and type their name. It's linked when they submit.
+- **Someone picked the wrong name, or uses a new Google account:** in *Script properties*, delete (or edit) their `USER_<email>` line. Next time they sign in, they choose again.
 - **Changing `Code.gs`:** paste the new version, then *Deploy* → *Manage deployments* → edit (pencil) → Version: *New version* → *Deploy*. This keeps the same URL. A *New deployment* would get a new URL instead.
 - **A submission didn't show up:** check the repo's Actions tab for the "Record a submission" run. Its log says why it was rejected.

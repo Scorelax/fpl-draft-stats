@@ -85,6 +85,10 @@
   select,input[type=password]{width:100%;max-width:340px;background:var(--panel);color:var(--text);
     border:1px solid var(--line-strong);border-radius:10px;padding:10px 12px;font-size:14px}
   .formrow{display:flex;gap:16px;flex-wrap:wrap}
+  .playerbox{max-width:340px}
+  .playerbox .pname{font-family:'Archivo',sans-serif;font-weight:900;font-size:24px}
+  .playerbox .hint a{color:var(--muted)}
+  .playerbox #pMsg{margin-top:8px}
   .formrow label{flex:1;min-width:200px;max-width:340px}
 
   input[type=text]{width:100%;max-width:340px;background:var(--panel);color:var(--text);
@@ -300,11 +304,8 @@ function crestCell(team){
     return `
       <section class="block">
         <div class="head"><h2 class="disp">Predict the table</h2></div>
-        ${Submit.configured()?"":`<div class="rec"><div class="cap">Not switched on yet</div><div class="det">Sending predictions from this page hasn't been set up yet — you can arrange the table, but not submit it.</div></div>`}
-        <div class="formrow" style="margin-bottom:8px">
-          <label><div class="det" style="margin-bottom:6px">Name</div>${Submit.namePickerHTML(knownNames)}</label>
-        </div>
-        <div class="det" style="color:var(--muted);margin-bottom:16px">Picking your name loads the table you already submitted, if any (first time? choose "New player…"). Then drag teams (or use the arrows) into your predicted final order for ${currentSeason}, 1st place at the top. You can submit again as often as you like before the first kickoff; the latest one counts.</div>
+        <div class="playerbox" style="margin-bottom:16px">${Submit.playerHTML()}</div>
+        <div class="det" style="color:var(--muted);margin-bottom:16px">Sign in with Google and your previous prediction loads, if any. Then drag teams (or use the arrows) into your predicted final order for ${currentSeason}, 1st place at the top. You can submit again as often as you like before the first kickoff; the latest one counts.</div>
         <ol class="draglist" id="dragList"></ol>
         <div style="margin-top:20px">
           <button class="btn" id="fSubmit" type="button" ${Submit.configured()?"":"disabled"}>Submit</button>
@@ -369,7 +370,7 @@ function crestCell(team){
     const esc=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
     const statusEl=document.getElementById("fStatus");
     // picking your name loads your latest prediction, so editing is just rearranging
-    const chosenName=Submit.wireNamePicker(knownNames,name=>{
+    const chosenName=Submit.mountPlayer(knownNames,name=>{
       const sub=submissions.filter(r=>r.season===currentSeason&&r.player_name===name).pop();
       if(!sub){statusEl.textContent="";return;}
       const byId=Object.fromEntries(currentTeams.map(t=>[t.team_id,t]));
@@ -379,6 +380,7 @@ function crestCell(team){
     });
     document.getElementById("fSubmit").addEventListener("click",async()=>{
       const name=chosenName();
+      if(!Submit.signedIn()){statusEl.innerHTML=`<b>Missing:</b> sign in with Google first.`;return;}
       if(!name){statusEl.innerHTML=`<b>Missing:</b> your name.`;return;}
       const btn=document.getElementById("fSubmit");
       btn.disabled=true;statusEl.textContent="Sending…";

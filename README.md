@@ -16,7 +16,7 @@ This repo also hosts the league's two sibling prediction pools, each a self-cont
 
 They used to be three separate repos (`fpl-draft-stats`, `table-predictions`, `boxing-day`); the other two were merged in here with their full git history. GitHub only reads workflows from the repo root, so all of them live in the root `.github/`, prefixed by project (`fpl-*`, `table-predictions-*`, `boxing-day-*`); each non-FPL workflow runs with its project folder as working directory. Since the Pi's cron and several workflows all push to this repo, every automated push does `git pull --rebase` first.
 
-Boxing Day and Table Predictions take submissions through a form built into each page. A small Google Apps Script receives them and hands them to GitHub (`submit-client.js` on the page side, `.github/workflows/submissions.yml` on the GitHub side). See [`apps-script/README.md`](apps-script/README.md) for how it works and the one-time setup.
+Boxing Day and Table Predictions take submissions through a form built into each page, with "Sign in with Google" to know who is submitting. A small Google Apps Script receives them and hands them to GitHub (`submit-client.js` on the page side, `.github/workflows/submissions.yml` on the GitHub side). See [`apps-script/README.md`](apps-script/README.md) for how it works and the one-time setup.
 
 ## Structure
 

@@ -89,6 +89,10 @@
   button.btn:disabled{opacity:.35;cursor:default}
   button.btn.small{padding:5px 12px;font-size:11px}
   .formrow{display:flex;gap:16px;flex-wrap:wrap}
+  .playerbox{max-width:340px}
+  .playerbox .pname{font-family:'Archivo',sans-serif;font-weight:900;font-size:24px}
+  .playerbox .hint a{color:var(--muted)}
+  .playerbox #pMsg{margin-top:8px}
   .formrow label{flex:1;min-width:200px;max-width:340px}
   td.score{white-space:nowrap;text-align:center}
   td.score input{width:56px;text-align:center;padding:8px 6px}
@@ -509,14 +513,11 @@ function scoreMatch(pred,actual){
     }
     let html=`<div class="deadline">${closed?"Deadline passed — submissions are closed.":"Deadline: 13:30"}</div>`;
     if(closed)return html;
-    if(!Submit.configured()){
-      html+=`<div class="rec"><div class="cap">Not switched on yet</div><div class="det">Sending the form from this page hasn't been set up yet — you can fill it in, but not submit it.</div></div>`;
-    }
     const clubs=Object.keys(clubName).sort((a,b)=>clubName[a].localeCompare(clubName[b]));
     html+=`
       <section class="block">
         <div class="head"><h2 class="disp">Player</h2></div>
-        <div class="formrow"><label>${Submit.namePickerHTML(knownNames)}</label></div>
+        <div class="playerbox">${Submit.playerHTML()}</div>
       </section>
       <section class="block">
         <div class="head"><h2 class="disp">Matches</h2></div>
@@ -719,13 +720,14 @@ function scoreMatch(pred,actual){
       renderSquad();renderPickFields();refreshErrors();
       $("#fStatus").textContent=rows.length?`Loaded what ${name} submitted ${new Date(rows[0].submitted_at).toLocaleString("en-GB",{...OSLO,weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}.`:"";
     }
-    const chosenName=Submit.wireNamePicker(knownNames,prefill);
+    const chosenName=Submit.mountPlayer(knownNames,prefill);
     function showErrors(errors){
       $("#formErrors").innerHTML=errors.length?`<div class="rec warnbox"><div class="cap">Still missing</div><div class="det">${errors.map(esc).join("<br>")}</div></div>`:"";
     }
     function currentErrors(){
       const{errors}=collect();
-      if(!chosenName())errors.unshift("Your name");
+      if(!Submit.signedIn())errors.unshift("Sign in with Google (under Player)");
+      else if(!chosenName())errors.unshift("Your name");
       return errors;
     }
     // once the list is showing, keep it in step with what's filled in

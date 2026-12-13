@@ -32,7 +32,7 @@ permanent final table — no explicit close/clear needed.
 
 ## Submitting a prediction
 
-On the site's **Edit form** tab: pick your name (or *New player…* and type it, no account or code needed), drag the 20 teams (or use the ↑/↓ buttons) into your predicted final order, and hit **Submit**. Picking your name loads the table you already submitted, if any. Submit again to change it, any time before the first kickoff. The latest submission counts.
+On the site's **Edit form** tab: sign in with Google (the first time, also pick your name or choose *New player…*), drag the 20 teams (or use the ↑/↓ buttons) into your predicted final order, and hit **Submit**. Once your name is known, the page loads the table you already submitted, if any. Submit again to change it, any time before the first kickoff. The latest submission counts.
 
 The page posts to the Google Apps Script receiver shared with Boxing Day (see [`apps-script/README.md`](../apps-script/README.md)). It fires a `table-prediction-submission` event, and `.github/workflows/submissions.yml` runs `scripts/process_submission.py`, which validates the order (all 20 teams this season, each once), rejects anything submitted after `data/deadline.txt`, and replaces that player's row for the season in `data/submissions.csv`.
 
