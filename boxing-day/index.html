@@ -89,9 +89,9 @@
 <header>
   <div class="wrap bar">
     <div class="toolnav">
-      <a class="tool-link" href="https://scorelax.github.io/fpl-draft-stats/">FANTASYPL DRAFT</a>
+      <a class="tool-link" href="../">FANTASYPL DRAFT</a>
       <div class="brand" aria-current="page"><span class="dot"></span> BOXING DAY</div>
-      <a class="tool-link" href="https://scorelax.github.io/table-predictions/">TABLE PREDICTIONS</a>
+      <a class="tool-link" href="../table-predictions/">TABLE PREDICTIONS</a>
     </div>
   </div>
 </header>
@@ -148,7 +148,7 @@ async function loadTextSoft(path){
   catch(err){console.warn(`${path} not available yet:`,err.message);return"";}
 }
 const TYPE_LABEL={match_score:"score",number:"number",team_pick:"team",match_pick:"match",player_pick:"player",fpl_squad:"squad"};
-const GH_REPO="Scorelax/boxing-day";
+const GH_REPO="Scorelax/fpl-draft-stats";
 
 function scoreMatch(pred,actual){
   if(pred===actual)return 3;

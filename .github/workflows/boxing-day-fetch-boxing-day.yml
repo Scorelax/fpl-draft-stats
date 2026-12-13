@@ -12,6 +12,10 @@ on:
 permissions:
   contents: write
 
+defaults:
+  run:
+    working-directory: boxing-day
+
 jobs:
   fetch:
     runs-on: ubuntu-latest
@@ -32,12 +36,17 @@ jobs:
 
       - name: Commit and push if changed
         run: |
-          if git diff --quiet -- data/matches.csv data/eligible-players.csv .github/ISSUE_TEMPLATE/boxing-day-submission.yml; then
+          # Stage first, then check: eligible-players.csv and the issue form are
+          # brand-new files the first time, which a plain `git diff` can't see.
+          git add data/matches.csv data/eligible-players.csv data/current-season.txt ../.github/ISSUE_TEMPLATE/boxing-day-submission.yml
+          if git diff --cached --quiet; then
             echo "No changes."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/matches.csv data/eligible-players.csv .github/ISSUE_TEMPLATE/boxing-day-submission.yml
           git commit -m "Fetch Boxing Day fixtures + eligible players, regenerate submission form: $(date -u +%Y)"
-          git push
+          # Several workflows (and the Pi's cron) push to this repo - rebase onto
+          # whatever landed meanwhile instead of failing on a non-fast-forward.
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 10; done
+          exit 1

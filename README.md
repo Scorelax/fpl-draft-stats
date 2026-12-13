@@ -4,6 +4,18 @@ All-time stats site for our Fantasy Premier League **Draft** league. Static site
 
 **Live site:** https://scorelax.github.io/fpl-draft-stats/
 
+## One repo, three sites
+
+This repo also hosts the league's two sibling prediction pools, each a self-contained project in its own folder (own `index.html`, `data/`, `scripts/` and README), served by the same GitHub Pages site:
+
+| folder | site | README |
+|---|---|---|
+| `/` (root) | FPL Draft stats — https://scorelax.github.io/fpl-draft-stats/ | this file |
+| `table-predictions/` | Table Predictions — https://scorelax.github.io/fpl-draft-stats/table-predictions/ | [`table-predictions/README.md`](table-predictions/README.md) |
+| `boxing-day/` | Boxing Day — https://scorelax.github.io/fpl-draft-stats/boxing-day/ | [`boxing-day/README.md`](boxing-day/README.md) |
+
+They used to be three separate repos (`fpl-draft-stats`, `table-predictions`, `boxing-day`); the other two were merged in here with their full git history. GitHub only reads workflows and issue forms from the repo root, so all of them live in the root `.github/`, prefixed by project (`fpl-*`, `table-predictions-*`, `boxing-day-*`); each non-FPL workflow runs with its project folder as working directory. Since the Pi's cron and several workflows all push to this repo, every automated push does `git pull --rebase` first.
+
 ## Structure
 
 ```
@@ -19,7 +31,7 @@ scripts/
   update_ownership.py         pulls draft picks + transactions into ownership.csv
   update_player_gameweeks.py  pulls each manager's starting-XI player points per finished gameweek into player-gameweeks.csv
 .github/workflows/
-  update-matches.yml   runs all three scripts daily and commits any changes
+  fpl-update-matches.yml   manual fallback for the Pi's daily run (see below)
 ```
 
 `data/` is the database. `index.html` never hardcodes results — it loads `data/matches.csv` and `data/draft.csv` with `fetch()` on page load and derives everything (all-time table, luck/expected-wins, streaks, records, head-to-head) from those two files. To update the site, you edit the CSVs — the app itself shouldn't need to change.
@@ -105,7 +117,7 @@ No build step, no dependencies — it's a static site.
 
 The daily run happens via **cron on the home Pi**, not GitHub Actions — GitHub's own `schedule` trigger for hosted runners can be delayed by hours on low-activity repos, which isn't precise enough here. The Pi has its own clone at `~/fpl-draft-stats` (pushing via a repo-scoped, write-enabled deploy key at `~/.ssh/github_deploy_fpl`) and runs `~/fpl-draft-stats/update.sh` (pulls, runs all three scripts, commits+pushes only if the CSVs changed, logs to `~/logs/fpl/update.log`) via crontab at **11:30 Oslo time** daily — chosen as a 30-minute buffer after FPL's ~10 AM UK data cutoff; since Oslo and the UK shift DST on the same dates, this stays pinned to UK time year-round without needing a timezone override.
 
-`.github/workflows/update-matches.yml` no longer runs on a schedule — it's kept as a manual `workflow_dispatch` fallback only, so it can't race the Pi's cron and double-commit.
+`.github/workflows/fpl-update-matches.yml` no longer runs on a schedule — it's kept as a manual `workflow_dispatch` fallback only, so it can't race the Pi's cron and double-commit.
 
 To run either by hand instead:
 ```bash

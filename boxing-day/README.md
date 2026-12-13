@@ -1,8 +1,8 @@
 # Boxing Day
 
-A yearly prediction pool built around the Premier League's Boxing Day fixtures. Every player predicts match scores plus a set of stat-based bets, and picks an 11-player fantasy squad (drawn only from clubs actually playing that day) whose combined FPL points becomes its own bet category. Everything - app, data, and submissions - lives in this one GitHub repo, no external services. The site runs itself year to year with no manual upkeep: one job opens each cycle, one closes it (see "The yearly cycle" below).
+A yearly prediction pool built around the Premier League's Boxing Day fixtures. Every player predicts match scores plus a set of stat-based bets, and picks an 11-player fantasy squad (drawn only from clubs actually playing that day) whose combined FPL points becomes its own bet category. Everything - app, data, and submissions - lives in the `boxing-day/` folder of the [`fpl-draft-stats`](https://github.com/Scorelax/fpl-draft-stats) repo, no external services. The site runs itself year to year with no manual upkeep: one job opens each cycle, one closes it (see "The yearly cycle" below).
 
-**Live site:** https://scorelax.github.io/boxing-day/ (see Status below)
+**Live site:** https://scorelax.github.io/fpl-draft-stats/boxing-day/ (see Status below)
 
 ## Structure
 
@@ -25,12 +25,12 @@ scripts/
   process_submission.py         parses + validates + records a submission issue
   fetch_match_results.py        computes `straffer` (penalties awarded) from finished matches - see below
   archive_season.py             the Dec-27 job - see below
-.github/
+../.github/   (the repo root's - GitHub only reads these from there)
   ISSUE_TEMPLATE/boxing-day-submission.yml   generated, not hand-edited - see below
   workflows/
-    fetch-boxing-day.yml       runs fetch_boxing_day.py, 06:00 UTC Dec 25
-    process-submission.yml     runs on every submission issue open/edit
-    archive-season.yml         runs archive_season.py, 09:00 UTC Dec 27
+    boxing-day-fetch-boxing-day.yml       runs fetch_boxing_day.py, 06:00 UTC Dec 25
+    boxing-day-process-submission.yml     runs on every submission issue open/edit
+    boxing-day-archive-season.yml         runs archive_season.py, 09:00 UTC Dec 27
 ```
 
 ## The yearly cycle
@@ -56,12 +56,12 @@ Two independent tab groups:
 Players submit by opening a GitHub Issue from a template - **no external accounts, no custom backend, nothing but GitHub.** The mechanics:
 
 1. **`scripts/fetch_boxing_day.py`** (Dec 25, see above) fetches the year's real fixtures and eligible players.
-2. **`scripts/generate_submission_form.py`** runs right after it, in the same job, and builds `.github/ISSUE_TEMPLATE/boxing-day-submission.yml` - a [GitHub Issue Form](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms) with one field per match score, one per other bet category, and a free-text squad field, built from whatever season is in `current-season.txt`. It's regenerated every year - **don't hand-edit the generated file.**
+2. **`scripts/generate_submission_form.py`** runs right after it, in the same job, and builds the repo root's `.github/ISSUE_TEMPLATE/boxing-day-submission.yml` - a [GitHub Issue Form](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms) with one field per match score, one per other bet category, and a free-text squad field, built from whatever season is in `current-season.txt`. It's regenerated every year - **don't hand-edit the generated file.**
    - Team/match dropdowns are safe (this year: 20 teams, 10 matches) - well under GitHub's **50-option-per-dropdown cap**. But the eligible-player pool (500-600+ players) blows past that cap by an order of magnitude, so player selection (the squad, and the two "pick a player" bets) uses **free-text input** instead: `Full Name (CLUB)`, exactly as shown in the "Eligible players" table on the site's **Edit form** tab, which has a filter box to make finding the right spelling easy.
 3. On the site's **Edit form** tab, a player clicks **Submit your sheet** (first time) or **Edit your submission** (already submitted) → both go to GitHub itself, not our page:
    - "Submit" opens GitHub's "New issue" page pre-filled from the template.
    - "Edit" opens `github.com/.../issues?q=is:issue label:boxing-day-submission author:@me` - GitHub's own `author:@me` search qualifier resolves to whoever's currently logged into GitHub, so this link takes each person straight to *their own* issue without our site needing any login system of its own. Requires being logged into GitHub (which submitting requires anyway).
-4. **`.github/workflows/process-submission.yml`** fires on every submission issue being opened *or edited*, running **`scripts/process_submission.py`**, which:
+4. **`.github/workflows/boxing-day-process-submission.yml`** fires on every submission issue being opened *or edited*, running **`scripts/process_submission.py`**, which:
    - Refuses to do anything if `current-season.txt` is empty (no cycle open).
    - Refuses anything after the **12:30 UK / 13:30 Norway time, Dec 26** deadline - comments that submissions are closed and leaves `submissions.csv` untouched, so whatever was recorded before the deadline stands as final.
    - Parses the issue body (each field renders as `### <label>` then the answer - field labels carry an invisible `[[key]]` tag so parsing doesn't depend on the human-readable text).

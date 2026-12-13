@@ -1,10 +1,11 @@
 # Table Predictions
 
-**Live site:** https://scorelax.github.io/table-predictions/
+**Live site:** https://scorelax.github.io/fpl-draft-stats/table-predictions/
 
 A yearly pool where everyone predicts the Premier League's final table order.
-Sibling site to [`boxing-day`](https://github.com/Scorelax/boxing-day) and
-[`fpl-draft-stats`](https://github.com/Scorelax/fpl-draft-stats) — same
+Lives in the `table-predictions/` folder of the
+[`fpl-draft-stats`](https://github.com/Scorelax/fpl-draft-stats) repo, next to
+the FPL Draft stats (repo root) and [`boxing-day/`](../boxing-day/) — same
 zero-backend, GitHub-only architecture, same visual design, linked together
 via the shared header nav.
 

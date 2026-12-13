@@ -18,7 +18,8 @@ import csv
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
-TEMPLATE_PATH = ROOT / ".github" / "ISSUE_TEMPLATE" / "boxing-day-submission.yml"
+# Issue forms must live in the repo root's .github/, one level above this project folder.
+TEMPLATE_PATH = ROOT.parent / ".github" / "ISSUE_TEMPLATE" / "boxing-day-submission.yml"
 LABEL = "boxing-day-submission"
 
 

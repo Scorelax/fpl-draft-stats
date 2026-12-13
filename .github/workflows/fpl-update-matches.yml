@@ -35,4 +35,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add data/matches.csv data/ownership.csv data/player-gameweeks.csv
           git commit -m "Update matches.csv/ownership.csv/player-gameweeks.csv: $(date -u +%Y-%m-%d)"
-          git push
+          # Several workflows (and the Pi's cron) push to this repo - rebase onto
+          # whatever landed meanwhile instead of failing on a non-fast-forward.
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 10; done
+          exit 1

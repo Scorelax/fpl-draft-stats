@@ -129,6 +129,8 @@ def main():
     subprocess.run(["git", "add", "data/submissions.csv"], cwd=ROOT, check=True)
     commit = subprocess.run(["git", "commit", "-m", f"Prediction: {player_name} ({season}) via #{issue_number}"], cwd=ROOT, capture_output=True, text=True)
     if commit.returncode == 0:
+        # Other workflows and the Pi push to this repo too - rebase onto them first.
+        subprocess.run(["git", "pull", "--rebase"], cwd=ROOT, check=True)
         subprocess.run(["git", "push"], cwd=ROOT, check=True)
 
     comment(issue_number, f"Recorded! **{player_name}**'s predicted table for {season} is saved. Edit this issue any time before kickoff to update it.")
