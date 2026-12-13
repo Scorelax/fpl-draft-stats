@@ -3,7 +3,7 @@
 in data/submissions.csv.
 
 The page posts to the Google Apps Script receiver (apps-script/Code.gs),
-which checks the player's code and fires a `table-prediction-submission`
+which fires a `table-prediction-submission`
 repository_dispatch event; .github/workflows/submissions.yml then runs this.
 The payload (github.event.client_payload):
 
@@ -18,7 +18,7 @@ Submitting again replaces that player's earlier prediction for the season,
 so anyone can change it until the first kickoff (data/deadline.txt).
 
 Local test: python scripts/process_submission.py payload.json
-Set DRY_RUN=1 (or "dry_run": true in the payload) to validate without writing.
+Set DRY_RUN=1 (or "dry_run": true in the payload or its answers) to validate without writing.
 """
 import csv
 import json
@@ -72,6 +72,8 @@ def validate(payload):
     errors = []
     if not player:
         errors.append("missing player name")
+    elif len(player) > 30 or any(c in player for c in ';<>"'):
+        errors.append(f"not a usable name: {player!r}")
     by_abbr = {t["team_abbr"].strip().upper(): t for t in teams}
     order = [str(a).strip().upper() for a in ((payload.get("answers") or {}).get("order") or [])]
     if len(order) != len(teams):
@@ -102,7 +104,10 @@ def git(*args, check=True):
 
 def main():
     payload = load_payload()
-    dry = os.environ.get("DRY_RUN") == "1" or payload.get("dry_run") is True
+    # "dry_run" can also ride inside answers - the only part the Apps Script
+    # receiver passes through - to test the whole chain without recording
+    dry = (os.environ.get("DRY_RUN") == "1" or payload.get("dry_run") is True
+           or (payload.get("answers") or {}).get("dry_run") is True)
     season, player, submitted_at, team_ids = validate(payload)
     print(f"Valid: {player}, {season}, submitted {submitted_at}.")
     if dry:

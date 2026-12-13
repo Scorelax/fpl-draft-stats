@@ -4,17 +4,19 @@
  * .github/workflows/submissions.yml). Deployed as a Google Apps Script web
  * app - see apps-script/README.md for the one-time setup.
  *
- * No secrets live in this file. They are script properties
- * (Project Settings -> Script properties):
+ * Its only job is holding the GitHub token the public pages must never see.
+ * That token is the one secret, a script property (Project Settings ->
+ * Script properties):
  *   GITHUB_TOKEN   fine-grained token, repo Scorelax/fpl-draft-stats only,
  *                  permission "Contents: Read and write"
- *   CODE_<name>    one per player, e.g. CODE_Kriss = K7P2XM - the name is
- *                  what shows on the site, the value is that player's code
  *
- * GET  -> {players: [names]}                    (fills the pages' name picker)
- * POST -> {tool, player, code, answers}         (body sent as text/plain, so
- *         the browser makes a simple request with no CORS preflight)
- *      <- {ok: true, player, submitted_at} or {ok: false, error}
+ * There is no login: a player picks or types their name on the page. Every
+ * submission is a commit in the repo, so a mistaken or mischievous one can
+ * be seen and undone.
+ *
+ * POST {tool, player, answers}   (body sent as text/plain, so the browser
+ *      makes a simple request with no CORS preflight)
+ *   <- {ok: true, player, submitted_at} or {ok: false, error}
  */
 const REPO = "Scorelax/fpl-draft-stats";
 const EVENT_BY_TOOL = {
@@ -23,7 +25,7 @@ const EVENT_BY_TOOL = {
 };
 
 function doGet() {
-  return json_({ players: Object.keys(codes_()).sort() });
+  return json_({ ok: true, service: "Draftligaen submissions" });
 }
 
 function doPost(e) {
@@ -32,13 +34,9 @@ function doPost(e) {
     const event = EVENT_BY_TOOL[body.tool];
     if (!event) return json_({ ok: false, error: "Unknown form." });
 
-    const codes = codes_();
-    const player = String(body.player || "");
-    const code = String(body.code || "").trim().toUpperCase();
-    if (!codes[player] || code !== codes[player].trim().toUpperCase()) {
-      // a short pause makes guessing codes impractically slow
-      Utilities.sleep(1500);
-      return json_({ ok: false, error: "Wrong name or code." });
+    const player = String(body.player || "").replace(/\s+/g, " ").trim();
+    if (!player || player.length > 30 || /[;<>"]/.test(player)) {
+      return json_({ ok: false, error: "Please enter a name (up to 30 characters)." });
     }
     if (!body.answers || typeof body.answers !== "object") {
       return json_({ ok: false, error: "No answers in the submission." });
@@ -46,6 +44,7 @@ function doPost(e) {
 
     const submittedAt = new Date().toISOString();
     const token = PropertiesService.getScriptProperties().getProperty("GITHUB_TOKEN");
+    if (!token) return json_({ ok: false, error: "The receiver isn't set up yet (no GITHUB_TOKEN)." });
     const res = UrlFetchApp.fetch("https://api.github.com/repos/" + REPO + "/dispatches", {
       method: "post",
       contentType: "application/json",
@@ -65,16 +64,6 @@ function doPost(e) {
     console.error(err);
     return json_({ ok: false, error: "Something went wrong: " + err });
   }
-}
-
-/** {name: code} from the CODE_<name> script properties. */
-function codes_() {
-  const props = PropertiesService.getScriptProperties().getProperties();
-  const out = {};
-  Object.keys(props).forEach(function (k) {
-    if (k.indexOf("CODE_") === 0 && props[k]) out[k.slice(5)] = props[k];
-  });
-  return out;
 }
 
 function json_(obj) {
