@@ -5,7 +5,7 @@ labels: ["boxing-day-submission"]
 body:
   - type: markdown
     attributes:
-      value: "Boxing Day 2026/27 — fill in every field below. You can edit this issue any time before 12:30 UK / 13:30 Norway time on the 26th to change your answers; it will be re-checked automatically. After that deadline, edits are no longer accepted. For player names, use the exact spelling from the eligible-players list linked from the site."
+      value: "Boxing Day 2026/27 — fill in every field below. You can edit this issue any time before 13:30 (Norwegian time) on December 26th to change your answers; it will be re-checked automatically. After that deadline, edits are no longer accepted. For player names, use the exact spelling from the eligible-players list linked from the site."
   - type: input
     id: player_name
     attributes:
@@ -213,13 +213,6 @@ body:
     id: cat_hoyeste_ballbesittelse
     attributes:
       label: "Highest possession (%) [[cat:hoyeste_ballbesittelse]]"
-      placeholder: "e.g. 34"
-    validations:
-      required: true
-  - type: input
-    id: cat_var_omgjoringer
-    attributes:
-      label: "Number of VAR overturns [[cat:var_omgjoringer]]"
       placeholder: "e.g. 34"
     validations:
       required: true
