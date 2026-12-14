@@ -191,11 +191,13 @@ function crestCell(team){
     document.querySelector("main").innerHTML=`<div class="rec" style="margin:60px 0"><div class="cap">Couldn't load data</div><div class="det">${err.message}<br><br>If you opened this file directly from disk, run a local server instead — e.g. <code>python -m http.server</code> — then open the printed http://localhost address.</div></div>`;
     return;
   }
-  const [submissions,currentSeason,deadlineStr]=await Promise.all([
+  const [publishedSubs,currentSeason,deadlineStr]=await Promise.all([
     loadCSVSoft("data/submissions.csv"),
     loadTextSoft("data/current-season.txt"),
     loadTextSoft("data/deadline.txt"),
   ]);
+  // a submission this browser just sent shows at once, before GitHub has published it
+  const submissions=Submit.withPending("table-predictions",publishedSubs);
 
   const currentTeams=standings.filter(t=>t.season===currentSeason).sort((a,b)=>+a.position-+b.position);
   const deadline=deadlineStr?new Date(deadlineStr):null;
@@ -372,26 +374,22 @@ function crestCell(team){
     // picking your name loads your latest prediction, so editing is just rearranging
     const chosenName=Submit.mountPlayer(knownNames,name=>{
       const sub=submissions.filter(r=>r.season===currentSeason&&r.player_name===name).pop();
-      if(!sub){statusEl.textContent="";return;}
+      if(!sub)return;
       const byId=Object.fromEntries(currentTeams.map(t=>[t.team_id,t]));
       const loaded=sub.order.split(";").map(id=>byId[id]).filter(Boolean);
       if(loaded.length===currentTeams.length){order=loaded;renderDragList();}
-      statusEl.textContent=`Loaded the table ${name} submitted ${new Date(sub.submitted_at).toLocaleString("en-GB",{timeZone:"Europe/Oslo",weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}.`;
     });
     document.getElementById("fSubmit").addEventListener("click",async()=>{
       const name=chosenName();
       if(!Submit.signedIn()){statusEl.innerHTML=`<b>Missing:</b> sign in with Google first.`;return;}
       if(!name){statusEl.innerHTML=`<b>Missing:</b> your name.`;return;}
       const btn=document.getElementById("fSubmit");
-      btn.disabled=true;statusEl.textContent="Sending…";
+      btn.disabled=true;btn.textContent="Sending…";statusEl.textContent="";
       const r=await Submit.send("table-predictions",name,{order:order.map(t=>t.team_abbr)});
-      if(!r.ok){statusEl.innerHTML=`<b>Not sent:</b> ${esc(r.error||"unknown error")}`;btn.disabled=false;return;}
-      statusEl.textContent=`Received, ${r.player}! Saving it now — this usually takes a minute or two…`;
-      const saved=await Submit.waitFor("data/submissions.csv",t=>parseCSV(t).some(x=>x.season===currentSeason&&x.player_name===r.player&&x.submitted_at===r.submitted_at));
-      statusEl.innerHTML=saved
-        ?`<b>✓ Saved.</b> Refresh the page to see it on the Overview tab. Want to change it? Rearrange and submit again before the first kickoff.`
-        :`Received, but not visible on the site yet after 5 minutes — it's probably just slow. Check the Overview tab again in a while.`;
-      btn.disabled=false;
+      if(!r.ok){statusEl.innerHTML=`<b>Not sent:</b> ${esc(r.error||"unknown error")}`;btn.disabled=false;btn.textContent="Submit";return;}
+      // the same row scripts/process_submission.py will write
+      Submit.saved("table-predictions",{season:currentSeason,player:r.player,submitted_at:r.submitted_at,rows:[
+        {season:currentSeason,player_name:r.player,submitted_at:r.submitted_at,order:order.map(t=>t.team_id).join(";"),issue_number:"web"}]});
     });
 
     renderDragList();
@@ -445,6 +443,8 @@ function crestCell(team){
       document.getElementById("historyContent").innerHTML=renderHistoryPanel(btn.dataset.history);
     });
   });
+
+  Submit.settle("table-predictions","data/submissions.csv");
 
   // ---------- tab switching ----------
   function selectPanel(id){

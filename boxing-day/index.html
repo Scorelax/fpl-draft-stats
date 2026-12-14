@@ -100,10 +100,29 @@
   .hint{font-size:12px;color:var(--muted);margin-top:2px}
   .squadstatus{display:flex;gap:6px;flex-wrap:wrap}
   .tag.warn{color:var(--gold);border-color:rgba(255,201,77,.45)}
-  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-  .chip{background:var(--panel-2);border:1px solid var(--line-strong);border-radius:100px;padding:5px 6px 5px 12px;font-size:13px}
-  .chip button{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer;margin-left:4px;line-height:1}
-  .chip button:hover{color:var(--magenta)}
+  /* FPL squad on a pitch */
+  .pitch{position:relative;overflow:hidden;border-radius:14px;padding:16px 4px 10px;display:flex;flex-direction:column;gap:4px;max-width:560px;
+    background:repeating-linear-gradient(180deg,#1c6838 0 42px,#1f7240 42px 84px);border:1px solid rgba(255,255,255,.12)}
+  .pitch::before{content:"";position:absolute;left:50%;top:-2px;width:50%;height:78px;transform:translateX(-50%);border:2px solid rgba(255,255,255,.25);border-top:none}
+  .pitch::after{content:"";position:absolute;left:50%;bottom:-72px;width:144px;height:144px;transform:translateX(-50%);border:2px solid rgba(255,255,255,.25);border-radius:50%}
+  .prow{position:relative;z-index:1;display:flex;justify-content:space-evenly;gap:2px;min-height:92px}
+  .pslot{position:relative;flex:0 1 88px;min-width:0;display:flex;flex-direction:column;align-items:center}
+  .shirt{width:52px;height:49px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
+  .plabel{width:100%;max-width:84px;text-align:center;border-radius:5px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+  .plabel div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 4px}
+  .pnm{background:rgba(20,7,32,.92);color:#fff;font-size:11.5px;font-weight:600}
+  .psub{background:rgba(244,236,250,.9);color:var(--ink);font-size:10.5px;font-weight:800;letter-spacing:.04em}
+  .psub.pts{background:var(--mint)}
+  .pslot-x{position:absolute;top:-6px;left:calc(50% + 14px);width:22px;height:22px;border-radius:50%;border:1px solid var(--line-strong);
+    background:var(--ink);color:#fff;font-size:15px;line-height:19px;cursor:pointer;z-index:2;padding:0}
+  .pslot-x:hover{background:var(--magenta)}
+  #squadList .pitch{margin-top:14px}
+  .squadgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
+  .squadcard{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:14px}
+  .squadcard.best{border-color:rgba(255,201,77,.6);box-shadow:0 0 26px rgba(255,201,77,.12)}
+  .sqhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 2px 10px;font-family:'Archivo',sans-serif;font-weight:900;font-size:19px}
+  .sqhead .sqpts{color:var(--gold);font-size:15px}
+  @media (max-width:420px){.shirt{width:44px;height:41px}.pnm{font-size:10.5px}.prow{min-height:84px}}
   .warnbox{border-color:rgba(255,201,77,.45)}
   .posfilter{display:flex;gap:6px;flex-wrap:wrap}
   .deadline{font-family:'Archivo',sans-serif;font-weight:800;font-size:18px;color:var(--gold);margin-bottom:28px}
@@ -232,6 +251,61 @@ function parseKickoff(label){
 }
 const TYPE_LABEL={match_score:"score",number:"number",team_pick:"team",match_pick:"match",player_pick:"player",fpl_squad:"squad"};
 
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const POS_ORDER=["GKP","DEF","MID","FWD"];
+
+// ---------- the squad pitch: a shirt in club colours per player ----------
+// home colours by FPL club abbreviation: [body, sleeves, trim, stripes (optional)]
+const KITS={
+  ARS:["#db0007","#ffffff","#ffffff"],      AVL:["#7a003c","#95bfe5","#95bfe5"],
+  BOU:["#d71920","#d71920","#000000","#000000"], BHA:["#ffffff","#0057b8","#0057b8","#0057b8"],
+  BRE:["#e30613","#e30613","#000000","#ffffff"], BUR:["#6c1d45","#99d6ea","#99d6ea"],
+  CHE:["#034694","#034694","#ffffff"],      CRY:["#1b458f","#1b458f","#c4122e","#c4122e"],
+  EVE:["#003399","#003399","#ffffff"],      FUL:["#ffffff","#ffffff","#000000"],
+  HUL:["#f5a12d","#f5a12d","#000000","#000000"], IPS:["#0044a9","#0044a9","#ffffff"],
+  LEE:["#ffffff","#ffffff","#1d428a"],      LEI:["#003090","#003090","#fdbe11"],
+  LIV:["#c8102e","#c8102e","#ffffff"],      LUT:["#f78f1e","#f78f1e","#002d62"],
+  MCI:["#6cabdd","#6cabdd","#ffffff"],      MUN:["#da291c","#da291c","#000000"],
+  NEW:["#ffffff","#000000","#000000","#000000"], NFO:["#dd0000","#dd0000","#ffffff"],
+  SHU:["#ee2737","#ee2737","#000000","#ffffff"], SOU:["#d71920","#d71920","#000000","#ffffff"],
+  SUN:["#eb172b","#eb172b","#000000","#ffffff"], TOT:["#ffffff","#ffffff","#132257"],
+  WHU:["#7a263a","#1bb1e7","#1bb1e7"],      WOL:["#fdb913","#fdb913","#231f20"],
+  WAT:["#fbec5d","#fbec5d","#ed2127"],      NOR:["#fff200","#fff200","#00a650"],
+  WBA:["#122f67","#122f67","#ffffff","#ffffff"], MID:["#e11b22","#e11b22","#ffffff"],
+  COV:["#59cbe8","#59cbe8","#ffffff"],      STK:["#e03a3e","#e03a3e","#ffffff","#ffffff"],
+  SWA:["#ffffff","#ffffff","#121212"],
+};
+const GK_KIT=["#c8e63c","#c8e63c","#1a1a1a"];
+let kitSeq=0;
+function shirtSVG(team,isGK){
+  const[body,sleeve,trim,stripe]=isGK?GK_KIT:(KITS[team]||["#5b4a70","#5b4a70","#a58ebe"]);
+  const id=`kit${++kitSeq}`,w=32/7;
+  const bodyPath="M16 9 L22 3.5 L27 2 Q32 6.5 37 2 L42 3.5 L48 9 L48 55 Q32 57 16 55 Z";
+  const stripes=stripe?[1,3,5].map(i=>`<rect x="${(16+w*i).toFixed(2)}" y="0" width="${w.toFixed(2)}" height="60" fill="${stripe}"/>`).join(""):"";
+  return `<svg class="shirt" viewBox="0 0 64 60" aria-hidden="true">
+    <defs><clipPath id="${id}"><path d="${bodyPath}"/></clipPath>
+      <linearGradient id="${id}s" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".2"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs>
+    <path d="M22 3.5 L3 12 L9 27 L16 24 L16 9 Z M42 3.5 L61 12 L55 27 L48 24 L48 9 Z" fill="${sleeve}"/>
+    <path d="M3.6 13.5 L8.6 25.8 M60.4 13.5 L55.4 25.8" stroke="${trim}" stroke-width="2.6"/>
+    <path d="${bodyPath}" fill="${body}"/>
+    <g clip-path="url(#${id})">${stripes}<rect width="64" height="60" fill="url(#${id}s)"/></g>
+    <path d="M27 2 Q32 6.5 37 2" fill="none" stroke="${trim}" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M22 3.5 L3 12 L9 27 L16 24 L16 55 Q32 57 48 55 L48 24 L55 27 L61 12 L42 3.5 L37 2 Q32 6.5 27 2 Z" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1.2" stroke-linejoin="round"/>
+  </svg>`;
+}
+const shortName=p=>p.web_name||p.name.split(" ").slice(-1)[0];
+// players: eligible-player rows. pts: element_id -> FPL points, once known.
+// removable: a × on each player (the form).
+function pitchHTML(players,{pts=null,removable=false}={}){
+  return `<div class="pitch">${POS_ORDER.map(pos=>`<div class="prow">${players.filter(p=>p.position===pos).map(p=>{
+    const known=pts&&pts[p.element_id]!==undefined;
+    return `<div class="pslot">
+      ${removable?`<button type="button" class="pslot-x" data-remove="${p.element_id}" aria-label="Remove ${esc(p.name)}">×</button>`:""}
+      ${shirtSVG(p.team,pos==="GKP")}
+      <div class="plabel"><div class="pnm" title="${esc(p.name)}">${esc(shortName(p))}</div><div class="psub${known?" pts":""}">${known?pts[p.element_id]:esc(p.team)}</div></div>
+    </div>`;}).join("")}</div>`).join("")}</div>`;
+}
+
 function scoreMatch(pred,actual){
   if(pred===actual)return 3;
   const [ph,pa]=pred.split("-").map(Number),[ah,aa]=actual.split("-").map(Number);
@@ -250,12 +324,14 @@ function scoreMatch(pred,actual){
     document.querySelector("main").innerHTML=`<div class="rec" style="margin:60px 0"><div class="cap">Couldn't load data</div><div class="det">${err.message}<br><br>If you opened this file directly from disk, run a local server instead — e.g. <code>python -m http.server</code> — then open the printed http://localhost address.</div></div>`;
     return;
   }
-  const [matches,players,submissions,results,playerPoints,currentSeason,live]=await Promise.all([
+  const [matches,players,publishedSubs,results,playerPoints,currentSeason,live]=await Promise.all([
     loadCSVSoft("data/matches.csv"),loadCSVSoft("data/eligible-players.csv"),
     loadCSVSoft("data/submissions.csv"),loadCSVSoft("data/results.csv"),
     loadCSVSoft("data/player-points.csv"),loadTextSoft("data/current-season.txt"),
     loadJSONSoft("data/live.json"),
   ]);
+  // a submission this browser just sent shows at once, before GitHub has published it
+  const submissions=Submit.withPending("boxing-day",publishedSubs);
 
   const currentMatches=matches.filter(m=>m.season===currentSeason);
   const currentPlayers=players.filter(p=>p.season===currentSeason);
@@ -356,11 +432,12 @@ function scoreMatch(pred,actual){
     const bonusPts={};
     names.forEach(n=>{bonusPts[n]=allLines.filter(l=>BONUS_CATS.includes(l.id)).reduce((s,l)=>s+(l.cell(n).pts||0),0);});
 
-    return{season,seasonSubs,seasonResults,seasonPlayers,byPlayer,names,allLines,totals,seasonLive,bonusPts,bonusSwing};
+    return{season,seasonSubs,seasonResults,seasonPlayers,byPlayer,names,allLines,totals,seasonLive,bonusPts,bonusSwing,
+      fplTotals,maxFpl,ptsById:seasonPoints.length?ptsById:null};
   }
 
   function renderSeasonHTML(scoring){
-    const{names,allLines,totals,seasonResults,seasonSubs,seasonPlayers,byPlayer,seasonLive,bonusPts,bonusSwing}=scoring;
+    const{names,allLines,totals,seasonResults,seasonSubs,seasonPlayers,byPlayer,seasonLive,bonusPts,bonusSwing,fplTotals,maxFpl,ptsById}=scoring;
     if(!seasonSubs.length){
       return `<div class="rec"><div class="cap">No forms submitted yet</div></div>`;
     }
@@ -408,15 +485,15 @@ function scoreMatch(pred,actual){
     const squadBlocks=names.map(n=>{
       const sub=byPlayer[n].find(r=>r.category_id==="fpl_score");
       const ids=sub?sub.answer.split(";").filter(Boolean):[];
+      const total=fplTotals[n];
+      const best=total!==null&&total!==undefined&&total===maxFpl;
+      const head=`<div class="sqhead"><span>${esc(n)}</span><span class="sqpts">${total!==null&&total!==undefined?`${total} pts`:""}</span></div>`;
       if(ids.length===1&&!isNaN(+ids[0])){
-        return `<div class="rec"><div class="cap">${n}</div><div class="det">Total: ${ids[0]}pts (individual breakdown not tracked)</div></div>`;
+        return `<div class="squadcard${best?" best":""}">${head}<div class="det" style="color:var(--muted)">Only the total was recorded this year.</div></div>`;
       }
       const squad=ids.map(id=>seasonPlayers.find(p=>p.element_id===id)).filter(Boolean);
-      const byPos={GKP:[],DEF:[],MID:[],FWD:[]};
-      squad.forEach(p=>{if(byPos[p.position])byPos[p.position].push(p);});
-      const line=pos=>byPos[pos].map(p=>`${p.name} (${p.team})`).join(", ")||"–";
-      return `<div class="rec"><div class="cap">${n}</div>
-        <div class="det">GK: ${line("GKP")}<br>DEF: ${line("DEF")}<br>MID: ${line("MID")}<br>FWD: ${line("FWD")}</div></div>`;
+      if(!squad.length)return "";
+      return `<div class="squadcard${best?" best":""}">${head}${pitchHTML(squad,{pts:ptsById})}</div>`;
     }).join("");
 
     let liveHTML="";
@@ -435,8 +512,7 @@ function scoreMatch(pred,actual){
         <tbody>${breakdownRows}</tbody>
       </table></div>
 
-      <div class="subhead" style="margin-top:28px">FPL Squad points</div>
-      ${squadBlocks}`;
+      ${squadBlocks?`<div class="subhead" style="margin-top:28px">FPL squads</div><div class="squadgrid">${squadBlocks}</div>`:""}`;
   }
 
   // ---------- tab: Rules ----------
@@ -481,13 +557,10 @@ function scoreMatch(pred,actual){
   // ---------- tab: Edit form (the submission form itself) ----------
   // Same rules as scripts/process_submission.py, which re-checks everything on GitHub.
   const SQUAD_RULES={GKP:[1,1],DEF:[3,5],MID:[3,5],FWD:[1,3]},SQUAD_SIZE=11,MAX_PER_CLUB=3;
-  const POS_ORDER=["GKP","DEF","MID","FWD"];
-  const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const formCats=categories.filter(c=>c.id!=="kamper"&&c.id!=="fpl_score"&&inSeason(c,currentSeason));
   const teamNames=[...new Set(currentMatches.flatMap(m=>[m.home_team,m.away_team]))].sort();
   const clubName=Object.fromEntries(currentMatches.flatMap(m=>[[m.home_abbr,m.home_team],[m.away_abbr,m.away_team]]));
   const playerById=Object.fromEntries(currentPlayers.map(p=>[p.element_id,p]));
-  const playerText=p=>`${p.name} (${p.team})`;
   const sortedPlayers=[...currentPlayers].sort((a,b)=>POS_ORDER.indexOf(a.position)-POS_ORDER.indexOf(b.position)||a.name.localeCompare(b.name));
   const kickoffOslo=m=>{const d=parseKickoff(m.kickoff);return d?d.toLocaleString("en-GB",{...OSLO,weekday:"short",hour:"2-digit",minute:"2-digit"}):m.kickoff;};
   const calYear=currentSeason?+currentSeason.split("/")[0]:null;
@@ -521,7 +594,6 @@ function scoreMatch(pred,actual){
       </section>
       <section class="block">
         <div class="head"><h2 class="disp">Matches</h2></div>
-        <div class="det" style="color:var(--muted);margin-bottom:12px">3 points for the exact score, 1 for the right result (win/draw/loss).</div>
         <div class="tablewrap"><table>
           <thead><tr><th>Kickoff</th><th style="text-align:right">Home</th><th style="text-align:center">Score</th><th>Away</th></tr></thead>
           <tbody>${currentMatches.map(m=>`<tr><td>${kickoffOslo(m)}</td><td style="text-align:right">${esc(m.home_team)}</td>
@@ -538,7 +610,7 @@ function scoreMatch(pred,actual){
       </section>
       <section class="block">
         <div class="head"><h2 class="disp">FPL squad</h2></div>
-        <div class="det" style="color:var(--muted);margin-bottom:12px">11 players from the clubs playing on Boxing Day: 1 GK · 3–5 DEF · 3–5 MID · 1–3 FWD · max ${MAX_PER_CLUB} from one club. Their combined FPL points that day is your squad score.</div>
+        <div class="det" style="color:var(--muted);margin-bottom:12px">11 players from the clubs playing on Boxing Day: 1 GK · 3–5 DEF · 3–5 MID · 1–3 FWD · max ${MAX_PER_CLUB} from one club.</div>
         <div id="squadStatus"></div>
         <div id="squadList"></div>
         <button class="btn" id="squadOpen" type="button" style="margin-top:16px">Choose players</button>
@@ -602,7 +674,7 @@ function scoreMatch(pred,actual){
     function renderSquad(){
       $("#squadStatus").innerHTML=squadStatusHTML();
       const picked=squad.map(id=>playerById[id]).sort((a,b)=>POS_ORDER.indexOf(a.position)-POS_ORDER.indexOf(b.position)||a.name.localeCompare(b.name));
-      $("#squadList").innerHTML=picked.length?`<div class="chips">${picked.map(p=>`<span class="chip">${p.position} · ${esc(playerText(p))} <button type="button" data-remove="${p.element_id}" aria-label="Remove">×</button></span>`).join("")}</div>`:"";
+      $("#squadList").innerHTML=picked.length?pitchHTML(picked,{removable:true}):"";
       $("#squadOpen").textContent=squad.length?"Change players":"Choose players";
     }
     function renderPickFields(){
@@ -718,7 +790,6 @@ function scoreMatch(pred,actual){
       const s=rows.find(x=>x.category_id==="fpl_score");
       squad=s?s.answer.split(";").filter(id=>playerById[id]):[];
       renderSquad();renderPickFields();refreshErrors();
-      $("#fStatus").textContent=rows.length?`Loaded what ${name} submitted ${new Date(rows[0].submitted_at).toLocaleString("en-GB",{...OSLO,weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}.`:"";
     }
     const chosenName=Submit.mountPlayer(knownNames,prefill);
     function showErrors(errors){
@@ -741,15 +812,17 @@ function scoreMatch(pred,actual){
       showErrors(errors);
       if(errors.length)return;
       const btn=$("#fSubmit"),status=$("#fStatus");
-      btn.disabled=true;status.textContent="Sending…";
+      btn.disabled=true;btn.textContent="Sending…";status.textContent="";
       const r=await Submit.send("boxing-day",name,answers);
-      if(!r.ok){status.innerHTML=`<b>Not sent:</b> ${esc(r.error||"unknown error")}`;btn.disabled=false;return;}
-      status.textContent=`Received, ${r.player}! Saving it now — this usually takes a minute or two…`;
-      const saved=await Submit.waitFor("data/submissions.csv",t=>parseCSV(t).some(x=>x.season===currentSeason&&x.player_name===r.player&&x.submitted_at===r.submitted_at));
-      status.innerHTML=saved
-        ?`<b>✓ Saved.</b> Refresh the page to see it on the Overview tab. Want to change something? Just submit again before the deadline.`
-        :`Received, but not visible on the site yet after 5 minutes — it's probably just slow. Check the Overview tab again in a while.`;
-      btn.disabled=false;
+      if(!r.ok){status.innerHTML=`<b>Not sent:</b> ${esc(r.error||"unknown error")}`;btn.disabled=false;btn.textContent="Submit";return;}
+      // the same rows scripts/process_submission.py will write
+      const base={season:currentSeason,player_name:r.player,submitted_at:r.submitted_at,issue_number:"web",override_points:""};
+      const rows=[
+        ...currentMatches.map(m=>({...base,category_id:"kamper",ref_id:m.match_id,answer:answers.kamper[m.match_id]})),
+        ...formCats.map(c=>({...base,category_id:c.id,ref_id:"",answer:answers.cats[c.id]})),
+        {...base,category_id:"fpl_score",ref_id:"",answer:answers.squad.join(";")},
+      ];
+      Submit.saved("boxing-day",{season:currentSeason,player:r.player,submitted_at:r.submitted_at,rows});
     });
     renderSquad();renderPickFields();
   }
@@ -800,6 +873,8 @@ function scoreMatch(pred,actual){
       document.getElementById("historyContent").innerHTML=renderHistoryPanel(btn.dataset.history);
     };
   });
+
+  Submit.settle("boxing-day","data/submissions.csv");
 
   // ---------- tab switching ----------
   function selectPanel(id){

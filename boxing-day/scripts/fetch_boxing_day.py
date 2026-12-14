@@ -59,7 +59,7 @@ def replace_season_block(csv_path, header, season, new_rows):
     with csv_path.open("w", newline="", encoding="utf-8") as fh:
         writer = csv.writer(fh, lineterminator="\n")
         writer.writerow(header)
-        writer.writerows([row[h] for h in header] for row in existing)
+        writer.writerows([row.get(h, "") for h in header] for row in existing)
         writer.writerows(new_rows)
 
 
@@ -129,11 +129,12 @@ def main():
 
     player_rows = sorted(
         [[season, p["id"], f"{p['first_name']} {p['second_name']}".strip(),
-          pos_by_type.get(p["element_type"], "?"), team_abbr_by_id.get(p["team"], "?")]
+          pos_by_type.get(p["element_type"], "?"), team_abbr_by_id.get(p["team"], "?"), p["web_name"]]
          for p in eligible],
         key=lambda r: (r[3], r[4], r[2]),
     )
-    player_header = ["season", "element_id", "name", "position", "team"]
+    # web_name is FPL's short display name ("Wan-Bissaka"), shown on the squad pitch
+    player_header = ["season", "element_id", "name", "position", "team", "web_name"]
     replace_season_block(DATA / "eligible-players.csv", player_header, season, player_rows)
     print(f"{season}: wrote {len(eligible)} eligible player(s) from {len(playing_team_abbrs)} clubs.")
 

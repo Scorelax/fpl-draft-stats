@@ -163,5 +163,72 @@ const GSI_SRC = "https://accounts.google.com/gsi/client";
       }
       return false;
     },
+
+    // ---- showing a submission straight away ----
+    // GitHub takes a minute or two to record and publish a submission. Meanwhile
+    // this browser keeps the new rows (localStorage) and lays them over the
+    // published data file, so the page shows them at once. Once the file has
+    // them, the copy is dropped; if it never gets them, the player is told.
+
+    /** After a successful send: remember the new rows and reload the page.
+     * rows: what GitHub will write to the data file, as objects keyed by column. */
+    saved(tool, { season, player, submitted_at, rows }) {
+      try {
+        localStorage.setItem(PENDING_KEY + tool, JSON.stringify({ season, player, submitted_at, rows, at: Date.now() }));
+        sessionStorage.setItem(JUST_KEY + tool, "1");
+      } catch (err) { /* private mode etc.: the page just shows it once GitHub has it */ }
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+      location.reload();
+    },
+
+    /** The data file's rows with this browser's not-yet-published submission
+     * replacing that player's rows for the season. */
+    withPending(tool, rows) {
+      const p = readPending(tool);
+      if (!p) return rows;
+      const mine = r => r.season === p.season && r.player_name === p.player;
+      if (rows.some(r => mine(r) && r.submitted_at >= p.submitted_at)) { dropPending(tool); return rows; }
+      if (Date.now() - p.at > PENDING_MAX) { dropPending(tool); lost[tool] = p; return rows; }
+      waiting[tool] = p;
+      return rows.filter(r => !mine(r)).concat(p.rows);
+    },
+
+    /** Call once the page has rendered: confirms a fresh submission, and keeps
+     * checking the data file until GitHub has published it. */
+    settle(tool, path) {
+      let just = false;
+      try { just = sessionStorage.getItem(JUST_KEY + tool) === "1"; sessionStorage.removeItem(JUST_KEY + tool); } catch (err) {}
+      if (just) { window.scrollTo(0, 0); toast("✓ Submitted"); }
+      if ("scrollRestoration" in history) history.scrollRestoration = "auto";
+      if (lost[tool]) {
+        const when = new Date(lost[tool].submitted_at).toLocaleString("en-GB", { timeZone: "Europe/Oslo", hour: "2-digit", minute: "2-digit" });
+        toast(`Your submission from ${when} didn't get saved. Please submit again.`, true);
+      }
+      const p = waiting[tool];
+      if (!p) return;
+      const left = Math.max(PENDING_MAX - (Date.now() - p.at), 10000);
+      this.waitFor(path, text => text.includes(`,${p.submitted_at},`), { every: 10000, timeout: left })
+        .then(ok => { if (ok) dropPending(tool); else location.reload(); });
+    },
   };
+
+  const PENDING_KEY = "pending-submission:", JUST_KEY = "just-submitted:", PENDING_MAX = 10 * 60 * 1000;
+  const lost = {}, waiting = {};
+  function readPending(tool) {
+    try { return JSON.parse(localStorage.getItem(PENDING_KEY + tool) || "null"); } catch (err) { return null; }
+  }
+  function dropPending(tool) {
+    try { localStorage.removeItem(PENDING_KEY + tool); } catch (err) {}
+  }
+  function toast(text, warn) {
+    const el = document.createElement("div");
+    el.textContent = text;
+    el.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:200;max-width:calc(100% - 32px);"
+      + "background:#2c1945;color:#f4ecfa;border:1px solid " + (warn ? "rgba(255,201,77,.6)" : "rgba(72,230,194,.6)") + ";"
+      + "border-radius:12px;padding:12px 18px;font:600 14px Inter,system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.5);"
+      + "transition:opacity .4s;cursor:pointer";
+    el.addEventListener("click", () => el.remove());
+    document.body.appendChild(el);
+    if (!warn) setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 500); }, 3000);
+  }
 })();

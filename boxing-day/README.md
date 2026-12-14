@@ -63,7 +63,9 @@ The form is built into the site's **Edit form** tab. It's shared with Table Pred
    - Validates everything again against the real data files: every match has an `H-A` score, every category answer exists (a real team, match or eligible player of the right position), and the squad follows the rules. It never trusts the page.
    - **Valid:** replaces that player's rows for the season in `data/submissions.csv` and commits. If the push loses a race against another commit, it resets to the latest `main` and applies the submission again.
    - **Invalid:** records nothing and fails the run. GitHub emails the repo owner, and the log lists every problem.
-5. The page polls `data/submissions.csv` until the new rows appear on the site (usually within 1-2 minutes) and then says "✓ Saved".
+5. The page reloads at once and shows the submission straight away: the browser keeps the new rows (localStorage, `submit-client.js`) and lays them over `data/submissions.csv` until GitHub has published them, usually within 1-2 minutes; then the copy is dropped. If they still aren't published after 10 minutes (GitHub rejected them), the copy is dropped and the page asks the player to submit again. Other visitors see the submission once GitHub has published it.
+
+The Overview tab shows each player's FPL squad on a pitch, one shirt per player in their club's colours (`KITS` in `index.html`; a club missing there gets a plain shirt, so add it when a new club comes up). The shirts carry FPL's short names (`web_name` in `data/eligible-players.csv`) and, once known, each player's points.
 
 ### `data/categories.csv`
 The things players predict each year, with a `type` telling the form and the scoring how that category is answered, a `points` value (see Scoring), and `last_season`: blank for active categories, or the last season a retired category was played. `var_omgjoringer` was retired after 2025/26, since there's no data source for it. It still counts in the seasons it was played.
