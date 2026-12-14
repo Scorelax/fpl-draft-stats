@@ -8,7 +8,7 @@ page form --POST--> Apps Script                --repository_dispatch--> GitHub A
                      holds the GitHub token                            validates + commits submissions.csv
 ```
 
-- **Players sign in with Google.** The first time an account submits, it's linked to the name it chose (from everyone who has played before, or "New player…"). After that, signing in is enough: the name fills in by itself on any device, and no other account can submit under it. The link is kept in the script, not in the browser, so clearing cookies or switching phones doesn't lose it.
+- **Players sign in with Google.** The first time an account submits, it's linked to the name it chose (from everyone who has played before and isn't linked yet, or "New player…"). Names already linked to an account don't appear in the list. After that, signing in is enough: the name fills in by itself on any device, and no other account can submit under it. The link is kept in the script, not in the browser, so clearing cookies or switching phones doesn't lose it.
 - **Who's linked to whom** is listed under the script's *Script properties* as `USER_<email>` = name. Email addresses never go to GitHub; only the player name does.
 - `Code.gs` contains no secrets, which is why it can sit in this public repo. The one secret, the GitHub token, is a script property.
 - Validation happens on the page (instant feedback) and again on GitHub (authoritative): `boxing-day/scripts/process_submission.py` and `table-predictions/scripts/process_submission.py`. A submission that fails the GitHub check fails the workflow run, and GitHub emails the repo owner.

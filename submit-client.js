@@ -64,11 +64,12 @@ const GSI_SRC = "https://accounts.google.com/gsi/client";
       $("pPick").style.display = "none";
       nameChosen(r.player);
     } else {
-      // first time with this account: pick a name - it's linked on the first submission
+      // first time with this account: pick a name - it's linked on the first submission.
+      // Names already linked to another account are left out of the list.
       const taken = new Set(r.taken.map(n => n.toLowerCase()));
       const keep = $("fName").value;
       $("fName").innerHTML = `<option value="">Choose your name…</option>`
-        + names.map(n => taken.has(n.toLowerCase()) ? `<option disabled>${esc(n)} (taken)</option>` : `<option>${esc(n)}</option>`).join("")
+        + names.filter(n => !taken.has(n.toLowerCase())).map(n => `<option>${esc(n)}</option>`).join("")
         + `<option value="__new">New player…</option>`;
       if (keep && !taken.has(keep.toLowerCase())) $("fName").value = keep;   // signing in again mid-form
       $("pPick").style.display = "";
