@@ -59,6 +59,7 @@
   tbody td{padding:12px;border-top:1px solid var(--line)}
   tbody tr:hover{background:rgba(255,255,255,.03)}
   .vs{color:var(--muted);margin:0 8px}
+  td.vs{white-space:nowrap;overflow-wrap:normal}
   .tag{display:inline-block;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;
     color:var(--mint);border:1px solid rgba(72,230,194,.35);border-radius:100px;padding:2px 9px}
   .tag.number{color:var(--gold);border-color:rgba(255,201,77,.35)}
@@ -651,12 +652,14 @@ function scoreMatch(pred,actual){
   const fixturesHTML=!currentMatches.length
     ? `<div class="rec"><div class="cap">Fixtures not confirmed yet</div><div class="det">The Premier League only finalizes Boxing Day kickoff times/pairings shortly before the day. A scheduled job pulls the real fixtures (and the eligible-player pool for the squad bet) automatically on December 25th.</div></div>`
     : `<div class="tablewrap"><table>
-        <thead><tr><th>Kickoff (Norwegian time)</th><th>Home</th><th></th><th>Away</th></tr></thead>
+        <thead><tr><th>${dual("Kickoff (Norwegian time)","Kickoff")}</th><th>Home</th><th></th><th>Away</th></tr></thead>
         <tbody>${currentMatches.map(m=>{
           const d=parseKickoff(m.kickoff);
           const when=d?d.toLocaleString("en-GB",{...OSLO,weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):m.kickoff;
           const played=m.home_score!==""&&m.away_score!=="";
-          return `<tr><td>${when}</td><td>${dual(m.home_team,m.home_abbr)}</td><td class="vs">${played?m.home_score+' – '+m.away_score:'vs'}</td><td>${dual(m.away_team,m.away_abbr)}</td></tr>`;
+          // phones: every match is on the 26th, so the time alone is enough
+          const time=d?d.toLocaleTimeString("en-GB",{...OSLO,hour:"2-digit",minute:"2-digit"}):m.kickoff;
+          return `<tr><td>${dual(when,time)}</td><td>${esc(m.home_team)}</td><td class="vs">${played?m.home_score+' – '+m.away_score:'vs'}</td><td>${esc(m.away_team)}</td></tr>`;
         }).join("")}</tbody>
       </table></div>`;
 
