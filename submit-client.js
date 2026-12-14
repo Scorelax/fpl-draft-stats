@@ -4,7 +4,7 @@
 //
 // A Google account is linked to a player name the first time it submits. After
 // that, signing in is enough: the page knows who you are on any device, and
-// nobody else can submit under that name.
+// nobody else can submit under that name. Each browser then stays signed in.
 
 // The receiver's web app URL (apps-script/README.md). Not a secret.
 const SUBMIT_URL = "https://script.google.com/macros/s/AKfycbzFhaXnZaos5GUmdA2f4duyotTNVeaSFprNzNhgNDprT-y0XDZJKaZIn8MtJSHZN5Zl4w/exec";
@@ -16,9 +16,15 @@ const GSI_SRC = "https://accounts.google.com/gsi/client";
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const $ = id => document.getElementById(id);
   const tokenExpiry = t => { try { return JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp * 1000; } catch { return 0; } };
+  // Signing in with Google gets a session from the receiver, valid for months and
+  // renewed on every visit, kept in this browser. Returning players are signed in
+  // from it straight away, without asking Google (whose own automatic sign-in is
+  // unreliable on phones).
+  const SESSION_KEY = "draftligaen-session";   // {session, email, player}
   let credential = null;   // Google ID token, valid about an hour
+  let session = null;      // the receiver's session token (apps-script/Code.gs)
   let me = null;           // {email, player, taken} from the receiver
-  let names = [], onName = () => {}, lastName = null;
+  let names = [], onName = () => {}, lastName = null, gsi = null;
 
   async function post(body) {
     // a plain string body goes out as text/plain, which keeps this a "simple"
@@ -31,10 +37,46 @@ const GSI_SRC = "https://accounts.google.com/gsi/client";
     }
   }
 
-  function signedOut(msg) {
+  function readSession() {
+    try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch { return null; }
+  }
+  function keepSession(token, email, player) {
+    if (!token) return;   // an older receiver that doesn't hand out sessions
+    session = token;
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify({ session: token, email, player: player || null })); } catch {}
+  }
+  function forgetSession() {
+    session = null;
+    try { localStorage.removeItem(SESSION_KEY); } catch {}
+  }
+
+  // Google's script, loaded only when someone has to sign in
+  function loadGoogle() {
+    if (!gsi) gsi = new Promise((resolve, reject) => {
+      const init = () => {
+        google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onCredential, auto_select: true,
+          cancel_on_tap_outside: false, use_fedcm_for_prompt: true });
+        resolve();
+      };
+      if (window.google && google.accounts) return init();
+      const s = document.createElement("script");
+      s.src = GSI_SRC; s.async = true; s.onload = init;
+      s.onerror = () => { gsi = null; reject(); };
+      document.head.appendChild(s);
+    });
+    return gsi;
+  }
+
+  // signed out: the Google button, plus Google's own prompt
+  function showSignin(msg) {
     credential = null; me = null;
     $("pSignin").style.display = ""; $("pPick").style.display = "none"; $("pWho").innerHTML = "";
     $("pMsg").innerHTML = msg || "";
+    loadGoogle().then(() => {
+      $("pGsi").innerHTML = "";
+      google.accounts.id.renderButton($("pGsi"), { theme: "filled_black", size: "large", shape: "pill", text: "signin_with" });
+      google.accounts.id.prompt();
+    }).catch(() => { $("pMsg").textContent = "Couldn't load Google sign-in. Check your connection and reload the page."; });
   }
 
   // "Kriss / kriss@gmail.com · Sign out", or just the second line while no name is linked yet
@@ -43,9 +85,10 @@ const GSI_SRC = "https://accounts.google.com/gsi/client";
       + `<div class="hint" style="margin-top:6px">${esc(me.email)} · <a href="#" id="pOut">Sign out</a></div>`;
     $("pOut").addEventListener("click", e => {
       e.preventDefault();
-      google.accounts.id.disableAutoSelect();
+      forgetSession();
+      if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
       lastName = null;
-      signedOut();
+      showSignin();
     });
   }
 
@@ -53,11 +96,8 @@ const GSI_SRC = "https://accounts.google.com/gsi/client";
     if (name && name !== lastName) { lastName = name; onName(name); }
   }
 
-  async function onCredential(resp) {
-    credential = resp.credential;
-    $("pMsg").textContent = "Signing in…";
-    const r = await post({ action: "whoami", credential });
-    if (!r.ok) return signedOut(`<b>Couldn't sign in:</b> ${esc(r.error)}`);
+  // signed in: the linked name, or the name picker the first time
+  function signedIn(r) {
     me = r;
     $("pSignin").style.display = "none"; $("pMsg").innerHTML = "";
     if (r.player) {
@@ -66,7 +106,7 @@ const GSI_SRC = "https://accounts.google.com/gsi/client";
     } else {
       // first time with this account: pick a name - it's linked on the first submission.
       // Names already linked to another account are left out of the list.
-      const taken = new Set(r.taken.map(n => n.toLowerCase()));
+      const taken = new Set((r.taken || []).map(n => n.toLowerCase()));
       const keep = $("fName").value;
       $("fName").innerHTML = `<option value="">Choose your name…</option>`
         + names.filter(n => !taken.has(n.toLowerCase())).map(n => `<option>${esc(n)}</option>`).join("")
@@ -75,6 +115,15 @@ const GSI_SRC = "https://accounts.google.com/gsi/client";
       $("pPick").style.display = "";
     }
     showWho();
+  }
+
+  async function onCredential(resp) {
+    credential = resp.credential;
+    $("pMsg").textContent = "Signing in…";
+    const r = await post({ action: "whoami", credential });
+    if (!r.ok) return showSignin(`<b>Couldn't sign in:</b> ${esc(r.error)}`);
+    keepSession(r.session, r.email, r.player);
+    signedIn(r);
   }
 
   function chosenName() {
@@ -92,7 +141,7 @@ const GSI_SRC = "https://accounts.google.com/gsi/client";
     /** The "Player" block: a Google sign-in button, then the linked name (or a
      * name picker the first time). */
     playerHTML() {
-      return `<div id="pSignin"><div id="pGsi"></div></div>
+      return `<div id="pSignin" style="display:none"><div id="pGsi"></div></div>
         <div id="pMsg" class="det"></div>
         <div id="pPick" style="display:none">
           <select id="fName"></select>
@@ -116,31 +165,30 @@ const GSI_SRC = "https://accounts.google.com/gsi/client";
         $("pMsg").textContent = "Sign-in isn't switched on yet, so the form can't be sent.";
         return chosenName;
       }
-      const start = () => {
-        google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onCredential, auto_select: true,
-          cancel_on_tap_outside: false, use_fedcm_for_prompt: true });
-        google.accounts.id.renderButton($("pGsi"), { theme: "filled_black", size: "large", shape: "pill", text: "signin_with" });
-        google.accounts.id.prompt();   // signs returning players straight back in
-      };
-      if (window.google && google.accounts) start();
-      else {
-        const s = document.createElement("script");
-        s.src = GSI_SRC; s.async = true; s.onload = start;
-        s.onerror = () => { $("pMsg").textContent = "Couldn't load Google sign-in. Check your connection and reload the page."; };
-        document.head.appendChild(s);
-      }
+      const saved = readSession();
+      if (!saved || !saved.session) { showSignin(); return chosenName; }
+      session = saved.session;
+      // a linked player shows at once; the session is checked meanwhile
+      if (saved.player) signedIn({ email: saved.email, player: saved.player, taken: [] });
+      else $("pMsg").textContent = "Signing in…";
+      post({ action: "whoami", session }).then(r => {
+        if (r.ok) { keepSession(r.session, r.email, r.player); signedIn(r); }
+        else if (r.reauth) { forgetSession(); showSignin(); }
+        else if (!saved.player) showSignin(`<b>Couldn't sign in:</b> ${esc(r.error)}`);
+      });
       return chosenName;
     },
 
     /** -> {ok: true, player, submitted_at} or {ok: false, error}. */
     async send(tool, player, answers) {
       const expired = () => {
-        signedOut(); google.accounts.id.prompt();
-        return { ok: false, error: "Your Google sign-in has expired. Sign in again above, then press Submit (nothing you filled in is lost)." };
+        forgetSession(); showSignin();
+        return { ok: false, error: "Your sign-in has expired. Sign in again above, then press Submit (nothing you filled in is lost)." };
       };
-      if (!credential || tokenExpiry(credential) < Date.now() + 30000) return expired();
-      const r = await post({ tool, credential, player, answers });
+      if (!session && (!credential || tokenExpiry(credential) < Date.now() + 30000)) return expired();
+      const r = await post({ tool, ...(session ? { session } : { credential }), player, answers });
       if (!r.ok && r.reauth) return expired();
+      if (r.ok) keepSession(r.session || session, me && me.email, r.player);
       if (r.ok && me && !me.player) {
         // now linked: show the name instead of the picker from here on
         me.player = r.player; lastName = r.player;

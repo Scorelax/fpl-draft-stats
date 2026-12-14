@@ -9,6 +9,7 @@ page form --POST--> Apps Script                --repository_dispatch--> GitHub A
 ```
 
 - **Players sign in with Google.** The first time an account submits, it's linked to the name it chose (from everyone who has played before and isn't linked yet, or "New player…"). Names already linked to an account don't appear in the list. After that, signing in is enough: the name fills in by itself on any device, and no other account can submit under it. The link is kept in the script, not in the browser, so clearing cookies or switching phones doesn't lose it.
+- **Players stay signed in.** Signing in with Google gets a session from the script, kept in the browser for 180 days and renewed on every visit, so a returning player is signed in straight away without asking Google (whose own automatic sign-in is unreliable on phones). Sessions are signed with `SESSION_SECRET`, which the script creates itself.
 - **Who's linked to whom** is listed under the script's *Script properties* as `USER_<email>` = name. Email addresses never go to GitHub; only the player name does.
 - `Code.gs` contains no secrets, which is why it can sit in this public repo. The one secret, the GitHub token, is a script property.
 - Validation happens on the page (instant feedback) and again on GitHub (authoritative): `boxing-day/scripts/process_submission.py` and `table-predictions/scripts/process_submission.py`. A submission that fails the GitHub check fails the workflow run, and GitHub emails the repo owner.
@@ -55,5 +56,6 @@ At the top of `submit-client.js` (repo root), set `SUBMIT_URL` to the Web app UR
 
 - **New player:** nothing to do. They sign in, choose "New player…" and type their name. It's linked when they submit.
 - **Someone picked the wrong name, or uses a new Google account:** in *Script properties*, delete (or edit) their `USER_<email>` line. Next time they sign in, they choose again.
+- **Sign everyone out:** delete `SESSION_SECRET` in *Script properties*. The script makes a new one, and every session from before stops working.
 - **Changing `Code.gs`:** paste the new version, then *Deploy* → *Manage deployments* → edit (pencil) → Version: *New version* → *Deploy*. This keeps the same URL. A *New deployment* would get a new URL instead.
 - **A submission didn't show up:** check the repo's Actions tab for the "Record a submission" run. Its log says why it was rejected.

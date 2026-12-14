@@ -103,8 +103,8 @@
   /* FPL squad on a pitch */
   .pitch{position:relative;overflow:hidden;border-radius:14px;padding:16px 4px 10px;display:flex;flex-direction:column;gap:4px;max-width:560px;
     background:repeating-linear-gradient(180deg,#1c6838 0 42px,#1f7240 42px 84px);border:1px solid rgba(255,255,255,.12)}
-  .pitch::before{content:"";position:absolute;left:50%;top:-2px;width:50%;height:78px;transform:translateX(-50%);border:2px solid rgba(255,255,255,.25);border-top:none}
-  .pitch::after{content:"";position:absolute;left:50%;bottom:-72px;width:144px;height:144px;transform:translateX(-50%);border:2px solid rgba(255,255,255,.25);border-radius:50%}
+  .pitch::before{content:"";position:absolute;left:50%;bottom:-2px;width:50%;height:78px;transform:translateX(-50%);border:2px solid rgba(255,255,255,.25);border-bottom:none}
+  .pitch::after{content:"";position:absolute;left:50%;top:-72px;width:144px;height:144px;transform:translateX(-50%);border:2px solid rgba(255,255,255,.25);border-radius:50%}
   .prow{position:relative;z-index:1;display:flex;justify-content:space-evenly;gap:2px;min-height:92px}
   .pslot{position:relative;flex:0 1 88px;min-width:0;display:flex;flex-direction:column;align-items:center}
   .shirt{width:52px;height:49px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
@@ -167,6 +167,56 @@
   @media (max-width:600px){.modal{padding:0}.modalbox{height:100%;max-width:none;border-radius:0;border:none}}
 
   footer{border-top:1px solid var(--line);margin-top:20px;padding:24px 0 50px;color:var(--muted);font-size:12.5px}
+
+  /* phones: everything fits the screen's width, no sideways scrolling */
+  .bcards{display:none}
+  .bcard{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px 12px;margin-bottom:8px}
+  .bhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-weight:600;font-size:13px;margin-bottom:6px}
+  .bres{color:var(--gold);font-weight:700;text-align:right}
+  .bgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px}
+  .bname{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bans{font-size:12.5px;overflow-wrap:anywhere}
+  @media (min-width:641px){.sm{display:none}}
+  @media (max-width:640px){
+    .lg,.hide-sm{display:none}
+    .wrap{padding:0 12px}
+    .bar{height:48px}
+    .toolnav{gap:12px;flex-wrap:nowrap}
+    .tool-link,.brand{font-size:10.5px}
+    .brand{gap:6px}
+    .bar .dot{width:8px;height:8px}
+    .hero{padding:24px 0 4px}
+    .hero .eyebrow{margin-bottom:8px;font-size:10px;letter-spacing:.16em}
+    .hero h1{font-size:34px}
+    .tabs{gap:6px;margin:14px 0}
+    .tab{padding:7px 12px;font-size:12px}
+    .head h2{font-size:20px;margin-bottom:12px}
+    section.block{margin-bottom:26px}
+    .subhead{font-size:12px;margin-bottom:10px}
+    .tablewrap{border-radius:12px}
+    table{min-width:0;font-size:12px}
+    thead th{padding:8px 6px;font-size:9.5px;letter-spacing:.04em;white-space:normal}
+    tbody td{padding:7px 6px;white-space:normal;overflow-wrap:anywhere}
+    .bcards{display:block}
+    .btable{display:none}
+    .rec{padding:14px;border-radius:12px}
+    .rec .who{font-size:18px}
+    .det{font-size:12.5px}
+    .deadline{font-size:15px;margin-bottom:18px}
+    td.score{padding-left:2px;padding-right:2px}
+    td.score input{width:36px;padding:6px 2px}
+    td.score span{margin:0 3px}
+    /* the bets form: question on top, the answer full width under it */
+    .betform thead{display:none}
+    .betform tr{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:10px;border-top:1px solid var(--line)}
+    .betform tr:first-child{border-top:none}
+    .betform td{padding:0;border:none}
+    .betform td:nth-child(2){color:var(--muted);font-size:11px}
+    .betform td:nth-child(2)::after{content:" pts"}
+    .betform td:nth-child(3){grid-column:1/-1}
+    .betform select,.betform input,.pickfield{max-width:none}
+    .squadcard{padding:10px}
+  }
 </style>
 </head>
 <body>
@@ -253,6 +303,8 @@ const TYPE_LABEL={match_score:"score",number:"number",team_pick:"team",match_pic
 
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const POS_ORDER=["GKP","DEF","MID","FWD"];
+// a long label on wider screens, a short one on phones
+const dual=(lg,sm)=>lg===sm?esc(lg):`<span class="lg">${esc(lg)}</span><span class="sm">${esc(sm)}</span>`;
 
 // ---------- the squad pitch: a shirt in club colours per player ----------
 // home colours by FPL club abbreviation: [body, sleeves, trim, stripes (optional)]
@@ -294,10 +346,10 @@ function shirtSVG(team,isGK){
   </svg>`;
 }
 const shortName=p=>p.web_name||p.name.split(" ").slice(-1)[0];
-// players: eligible-player rows. pts: element_id -> FPL points, once known.
+// Forwards at the top, the keeper at the bottom. players: eligible-player rows. pts: element_id -> FPL points, once known.
 // removable: a × on each player (the form).
 function pitchHTML(players,{pts=null,removable=false}={}){
-  return `<div class="pitch">${POS_ORDER.map(pos=>`<div class="prow">${players.filter(p=>p.position===pos).map(p=>{
+  return `<div class="pitch">${[...POS_ORDER].reverse().map(pos=>`<div class="prow">${players.filter(p=>p.position===pos).map(p=>{
     const known=pts&&pts[p.element_id]!==undefined;
     return `<div class="pslot">
       ${removable?`<button type="button" class="pslot-x" data-remove="${p.element_id}" aria-label="Remove ${esc(p.name)}">×</button>`:""}
@@ -353,8 +405,10 @@ function scoreMatch(pred,actual){
     const names=Object.keys(byPlayer).sort();
     const find=(rows,catId,refId)=>rows.find(r=>r.category_id===catId&&(refId===undefined||r.ref_id===refId));
     const resultRow=(catId,refId="")=>seasonResults.find(r=>r.category_id===catId&&r.ref_id===refId);
-    const matchLabel=id=>{const m=seasonMatches.find(x=>x.match_id===id);return m?`${m.home_abbr} vs ${m.away_abbr}`:id;};
-    const playerLabel=id=>{const p=seasonPlayers.find(x=>x.element_id===id);return p?`${p.name} (${p.team})`:id;};
+    const matchLabel=id=>{const m=seasonMatches.find(x=>x.match_id===id);return m?dual(`${m.home_abbr} vs ${m.away_abbr}`,`${m.home_abbr}-${m.away_abbr}`):esc(id);};
+    const playerLabel=id=>{const p=seasonPlayers.find(x=>x.element_id===id);return p?dual(`${p.name} (${p.team})`,shortName(p)):esc(id);};
+    const teamAbbr=Object.fromEntries(seasonMatches.flatMap(m=>[[m.home_team,m.home_abbr],[m.away_team,m.away_abbr]]));
+    const teamLabel=t=>dual(t,teamAbbr[t]||t);
 
     const seasonLive=(live&&live.season===season)?live:null;
     const matchStatus=id=>{
@@ -366,7 +420,7 @@ function scoreMatch(pred,actual){
     };
     const kamperLines=seasonMatches.map(m=>{
       const actual=resultRow("kamper",m.match_id);
-      return{id:"kamper",label:`${m.home_abbr} vs ${m.away_abbr}`,
+      return{id:"kamper",label:dual(`${m.home_abbr} vs ${m.away_abbr}`,`${m.home_abbr}-${m.away_abbr}`),
         result:actual&&actual.answer?actual.answer+matchStatus(m.match_id):"",cell:n=>{
         const sub=find(byPlayer[n],"kamper",m.match_id);
         if(!sub)return{text:"–",pts:null};
@@ -380,13 +434,11 @@ function scoreMatch(pred,actual){
       const actual=resultRow(c.id);
       const pts=+c.points;
       const answers=actual&&actual.answer?actual.answer.split("|"):[];
-      const fmt=a=>c.type==="match_pick"?matchLabel(a):c.type==="player_pick"?playerLabel(a):a;
+      const fmt=a=>c.type==="match_pick"?matchLabel(a):c.type==="player_pick"?playerLabel(a):c.type==="team_pick"?teamLabel(a):esc(a);
       return{id:c.id,label:c.label_en,result:answers.map(fmt).join(" / "),cell:n=>{
         const sub=find(byPlayer[n],c.id);
         if(!sub)return{text:"–",pts:null};
-        let text=sub.answer;
-        if(c.type==="match_pick")text=matchLabel(text);
-        if(c.type==="player_pick")text=playerLabel(text);
+        const text=fmt(sub.answer);
         if(sub.override_points!==undefined&&sub.override_points!==""){
           return{text,pts:+sub.override_points};
         }
@@ -502,12 +554,22 @@ function scoreMatch(pred,actual){
       liveHTML=`<div class="rec"><div class="cap">Live · provisional</div>
         <div class="det">${seasonLive.matches_finished} of ${seasonLive.matches_total} matches finished · results last updated ${upd} · refresh the page for the latest.</div></div>`;
     }
+    // phones: one card per line, everyone's answer in a grid under it
+    const breakdownCards=allLines.map(l=>`<div class="bcard">
+      <div class="bhead"><span>${l.label}</span><span class="bres">${l.result||"–"}</span></div>
+      <div class="bgrid">${names.map(n=>{
+        const c=l.cell(n);
+        const badge=c.pts===null?"":` <span class="pts ${c.pts>0?'win':'zero'}">${c.pts>0?'+':''}${c.pts}</span>`;
+        return `<div><div class="bname">${esc(n)}</div><div class="bans">${c.text}${badge}</div></div>`;
+      }).join("")}</div></div>`).join("");
+
     return `
       ${liveHTML}${winnerHTML}
       ${standingsHTML}
       <div class="subhead" style="margin-top:${standingsHTML?'28px':'0'}">Predictions &amp; bets</div>
       <div class="det" style="color:var(--muted);margin-bottom:14px">Points shown once results are recorded; "–" means no submission.</div>
-      <div class="tablewrap"><table>
+      <div class="bcards">${breakdownCards}</div>
+      <div class="tablewrap btable"><table>
         <thead><tr><th>Category</th><th>Result</th>${names.map(n=>`<th>${n}</th>`).join("")}</tr></thead>
         <tbody>${breakdownRows}</tbody>
       </table></div>
@@ -524,7 +586,7 @@ function scoreMatch(pred,actual){
           const d=parseKickoff(m.kickoff);
           const when=d?d.toLocaleString("en-GB",{...OSLO,weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):m.kickoff;
           const played=m.home_score!==""&&m.away_score!=="";
-          return `<tr><td>${when}</td><td>${m.home_team}</td><td class="vs">${played?m.home_score+' – '+m.away_score:'vs'}</td><td>${m.away_team}</td></tr>`;
+          return `<tr><td>${when}</td><td>${dual(m.home_team,m.home_abbr)}</td><td class="vs">${played?m.home_score+' – '+m.away_score:'vs'}</td><td>${dual(m.away_team,m.away_abbr)}</td></tr>`;
         }).join("")}</tbody>
       </table></div>`;
 
@@ -536,9 +598,9 @@ function scoreMatch(pred,actual){
     <section class="block">
       <div class="head"><h2 class="disp">Categories</h2></div>
       <div class="tablewrap"><table>
-        <thead><tr><th>Category</th><th>Type</th><th>Points</th><th>Notes</th></tr></thead>
+        <thead><tr><th>Category</th><th class="hide-sm">Type</th><th>Points</th><th>Notes</th></tr></thead>
         <tbody>${categories.filter(c=>inSeason(c,currentSeason)).map(c=>
-          `<tr><td>${c.label_en}</td><td><span class="tag ${c.type==='number'?'number':c.type==='fpl_squad'?'squad':''}">${TYPE_LABEL[c.type]||c.type}</span></td><td>${c.id==='kamper'?'3 exact · 1 W/L/D':c.points}</td><td>${c.notes}</td></tr>`
+          `<tr><td>${c.label_en}</td><td class="hide-sm"><span class="tag ${c.type==='number'?'number':c.type==='fpl_squad'?'squad':''}">${TYPE_LABEL[c.type]||c.type}</span></td><td>${c.id==='kamper'?'3 exact · 1 W/L/D':c.points}</td><td>${c.notes}</td></tr>`
         ).join("")}</tbody>
       </table></div>
     </section>
@@ -596,14 +658,14 @@ function scoreMatch(pred,actual){
         <div class="head"><h2 class="disp">Matches</h2></div>
         <div class="tablewrap"><table>
           <thead><tr><th>Kickoff</th><th style="text-align:right">Home</th><th style="text-align:center">Score</th><th>Away</th></tr></thead>
-          <tbody>${currentMatches.map(m=>`<tr><td>${kickoffOslo(m)}</td><td style="text-align:right">${esc(m.home_team)}</td>
+          <tbody>${currentMatches.map(m=>`<tr><td>${kickoffOslo(m)}</td><td style="text-align:right">${dual(m.home_team,m.home_abbr)}</td>
             <td class="score"><input type="number" min="0" max="20" inputmode="numeric" data-score="${m.match_id}" data-side="h"><span>–</span><input type="number" min="0" max="20" inputmode="numeric" data-score="${m.match_id}" data-side="a"></td>
-            <td>${esc(m.away_team)}</td></tr>`).join("")}</tbody>
+            <td>${dual(m.away_team,m.away_abbr)}</td></tr>`).join("")}</tbody>
         </table></div>
       </section>
       <section class="block">
         <div class="head"><h2 class="disp">Bets</h2></div>
-        <div class="tablewrap"><table>
+        <div class="tablewrap"><table class="betform">
           <thead><tr><th>Category</th><th>Points</th><th>Your answer</th></tr></thead>
           <tbody>${formCats.map(c=>`<tr><td>${esc(c.label_en)}<div class="hint">${esc(c.notes)}</div></td><td>${c.points}</td><td>${catInput(c)}</td></tr>`).join("")}</tbody>
         </table></div>

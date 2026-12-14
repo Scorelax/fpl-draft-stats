@@ -63,17 +63,22 @@
   .rec .cap{font-family:'Archivo',sans-serif;font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
   .rec .det{font-size:13.5px;color:var(--muted);line-height:1.9}
 
-  .predgrid{display:flex;flex-wrap:wrap;gap:28px;margin-bottom:16px}
-  .predcard{flex:0 0 auto}
-  .predcard .subhead{margin-bottom:10px;text-align:center}
-  .predcard .tablewrap{margin-bottom:0}
-  .predcard table{min-width:0;font-size:14.5px}
-  .predcard th,.predcard td{padding:9px 20px 9px 0;white-space:nowrap}
-  .predcard th:first-child,.predcard td:first-child{padding-left:12px;padding-right:14px;width:1%}
-  .predcard td:first-child{color:var(--muted)}
+  .standings{max-width:420px;margin-bottom:28px}
+  .standings tr.lead td{color:var(--gold)}
+  .standings td:first-child,.standings th:first-child{width:1%}
+  .predgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-bottom:16px}
+  .predcard{border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden}
+  .pchead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:9px 12px;background:var(--ink-2);
+    font-family:'Archivo',sans-serif;font-weight:800;font-size:14px}
+  .pchead .pcpts{color:var(--gold);font-size:13px;white-space:nowrap}
+  .predcard table{min-width:0;font-size:13.5px}
+  .predcard td{padding:4px 8px;border-top:1px solid var(--line);white-space:nowrap}
+  .predcard td.pp{width:1%;color:var(--muted);text-align:right;padding-left:12px}
+  .predcard td.pt{max-width:0;width:100%;overflow:hidden;text-overflow:ellipsis}
+  .predcard td.pd{width:1%;text-align:right;color:var(--muted);font-size:11.5px;padding-right:12px}
   .predcard tr.hit{background:rgba(72,230,194,.12)}
   .predcard tr.hit td{color:var(--mint)}
-  .crest{width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-right:10px}
+  .crest{width:20px;height:20px;object-fit:contain;vertical-align:middle;margin-right:8px}
 
   a.btn,button.btn{display:inline-block;background:var(--magenta);color:#fff;border:none;border-radius:10px;padding:11px 20px;
     font-family:'Archivo',sans-serif;font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.04em;
@@ -111,6 +116,44 @@
     font-size:12.5px;color:var(--muted);max-width:200px;white-space:pre-wrap}
 
   footer{border-top:1px solid var(--line);margin-top:20px;padding:24px 0 50px;color:var(--muted);font-size:12.5px}
+
+  /* phones: everything fits the screen's width, no sideways scrolling */
+  @media (min-width:641px){.sm{display:none}}
+  @media (max-width:640px){
+    .lg{display:none}
+    .wrap{padding:0 12px}
+    .bar{height:48px}
+    .toolnav{gap:12px;flex-wrap:nowrap}
+    .tool-link,.brand{font-size:10.5px}
+    .brand{gap:6px}
+    .bar .dot{width:8px;height:8px}
+    .hero{padding:24px 0 4px}
+    .hero .eyebrow{margin-bottom:8px;font-size:10px;letter-spacing:.16em}
+    .hero h1{font-size:30px}
+    .tabs{gap:6px;margin:14px 0}
+    .tab{padding:7px 12px;font-size:12px}
+    .head h2{font-size:20px;margin-bottom:12px}
+    .subhead{font-size:12px;margin-bottom:10px}
+    .tablewrap{border-radius:12px}
+    table{min-width:0;font-size:12.5px}
+    thead th{padding:8px 8px;font-size:9.5px;white-space:normal}
+    tbody td{padding:7px 8px;white-space:normal}
+    .rec{padding:14px;border-radius:12px}
+    .det,.rec .det{font-size:12.5px}
+    .standings{margin-bottom:20px}
+    /* two tables side by side, each fully on screen */
+    .predgrid{grid-template-columns:1fr 1fr;gap:8px}
+    .predcard{border-radius:10px}
+    .pchead{padding:6px 8px;font-size:12.5px}
+    .pchead .pcpts{font-size:11.5px}
+    .predcard table{font-size:12px}
+    .predcard td{padding:2px 4px;line-height:1.45}
+    .predcard td.pp{padding-left:7px}
+    .predcard td.pd{padding-right:7px;font-size:10.5px}
+    .crest{width:15px;height:15px;margin-right:5px}
+    .dragrow{padding:6px 10px;gap:8px;margin-bottom:4px}
+    .dragrow .name{font-size:13px}
+  }
 </style>
 </head>
 <body>
@@ -175,6 +218,12 @@ async function loadCSVSoft(path){
 async function loadTextSoft(path){
   try{const res=await fetch(path);if(!res.ok)throw new Error(`HTTP ${res.status}`);return(await res.text()).trim();}
   catch(err){console.warn(`${path} not available yet:`,err.message);return"";}
+}
+const esc=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function crestImg(team){
+  return team&&team.team_code
+    ?`<img class="crest" src="https://resources.premierleague.com/premierleague/badges/50/${team.team_code}.png" alt="" onerror="this.style.visibility='hidden'">`
+    :"";
 }
 function crestCell(team){
   if(!team)return "?";
@@ -259,14 +308,27 @@ function crestCell(team){
     if(!players.length){
       return `<div class="rec"><div class="cap">No predictions submitted yet</div></div>`;
     }
+    // one compact card per table: predicted position, club (abbreviated on
+    // phones), and how many places off it is right now (its golf points)
     function predTable(title,rows,score){
       const body=rows.map(r=>{
-        const hit=r.actual!==undefined&&r.predicted===r.actual;
-        return `<tr${hit?' class="hit"':''}><td>${r.predicted}</td><td>${crestCell(r.team)}</td></tr>`;
+        const off=r.actual!==undefined?Math.abs(r.predicted-r.actual):null;
+        const club=r.team?`${crestImg(r.team)}<span class="lg">${esc(r.team.team_name)}</span><span class="sm">${esc(r.team.team_abbr)}</span>`:"?";
+        return `<tr${off===0?' class="hit"':''}><td class="pp">${r.predicted}</td><td class="pt">${club}</td><td class="pd">${off===null?"":off}</td></tr>`;
       }).join("");
-      const teamHeader=score!==null&&score!==undefined?`Team — ${score} pts`:"Team";
-      return `<div class="predcard"><div class="subhead">${title}</div><div class="tablewrap"><table><thead><tr><th>#</th><th>${teamHeader}</th></tr></thead><tbody>${body}</tbody></table></div></div>`;
+      const pts=score!==null&&score!==undefined?`<span class="pcpts">${score} pts</span>`:"";
+      return `<div class="predcard"><div class="pchead"><span>${esc(title)}</span>${pts}</div><table><tbody>${body}</tbody></table></div>`;
     }
+
+    // quick overview: everyone's points, best (lowest) first
+    const ranked=[...players].sort((a,b)=>(a.score??Infinity)-(b.score??Infinity));
+    let rank=0,last;
+    const standingRows=ranked.map((p,i)=>{
+      if(p.score!==last){rank=i+1;last=p.score;}
+      return `<tr${rank===1&&p.score!==null?' class="lead"':''}><td>${p.score===null?"–":rank}</td><td>${esc(p.name)}</td><td><b>${p.score??"–"}</b></td></tr>`;
+    }).join("");
+    const standingsHTML=`<div class="subhead">Standings</div>
+      <div class="tablewrap standings"><table><thead><tr><th>#</th><th>Player</th><th>Points</th></tr></thead><tbody>${standingRows}</tbody></table></div>`;
 
     const cards=players.map(p=>predTable(p.name,p.rows,p.score)).join("");
 
@@ -276,7 +338,7 @@ function crestCell(team){
     const plRows=[...seasonTeams].sort((a,b)=>+a.position-+b.position).map(t=>({predicted:+t.position,team:t}));
     const plCard=predTable("PL Table",plRows);
 
-    return `
+    return `${standingsHTML}
       <div class="subhead">Predictions</div>
       <div class="predgrid">${cards}${collectiveCard}${plCard}</div>`;
   }
@@ -369,7 +431,6 @@ function crestCell(team){
       if(toIdx!==dragSrcIdx)moveItem(dragSrcIdx,toIdx);
       dragSrcIdx=null;
     });
-    const esc=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
     const statusEl=document.getElementById("fStatus");
     // picking your name loads your latest prediction, so editing is just rearranging
     const chosenName=Submit.mountPlayer(knownNames,name=>{
