@@ -66,6 +66,7 @@
   .standings table{min-width:0}
   .standings{max-width:420px;margin-bottom:28px}
   .standings tr.lead td{color:var(--gold)}
+  .standings tr.coll td{color:var(--muted);font-style:italic}
   .standings td:first-child,.standings th:first-child{width:1%}
   .predgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-bottom:16px}
   .predcard{border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden}
@@ -321,11 +322,18 @@ function crestCell(team){
       return `<div class="predcard"><div class="pchead"><span>${esc(title)}</span>${pts}</div><table><tbody>${body}</tbody></table></div>`;
     }
 
-    // quick overview: everyone's points, best (lowest) first
-    const ranked=[...players].sort((a,b)=>(a.score??Infinity)-(b.score??Infinity));
-    let rank=0,last;
-    const standingRows=ranked.map((p,i)=>{
-      if(p.score!==last){rank=i+1;last=p.score;}
+    const collective=computeCollective(scoring);
+
+    // quick overview: everyone's points, best (lowest) first. The Collective
+    // sits where its points put it, but has no rank: the ranks are the players'
+    const entries=[...players];
+    if(collective)entries.push({name:"The Collective",score:collective.score,collective:true});
+    const ranked=entries.sort((a,b)=>(a.score??Infinity)-(b.score??Infinity));
+    let rank=0,seen=0,last;
+    const standingRows=ranked.map(p=>{
+      if(p.collective)return `<tr class="coll"><td></td><td>The Collective</td><td><b>${p.score??"–"}</b></td></tr>`;
+      seen++;
+      if(p.score!==last){rank=seen;last=p.score;}
       return `<tr${rank===1&&p.score!==null?' class="lead"':''}><td>${p.score===null?"–":rank}</td><td>${esc(p.name)}</td><td><b>${p.score??"–"}</b></td></tr>`;
     }).join("");
     const standingsHTML=`<div class="subhead">Standings</div>
@@ -333,7 +341,6 @@ function crestCell(team){
 
     const cards=players.map(p=>predTable(p.name,p.rows,p.score)).join("");
 
-    const collective=computeCollective(scoring);
     const collectiveCard=collective?predTable("The Collective",collective.rows,collective.score):"";
 
     const plRows=[...seasonTeams].sort((a,b)=>+a.position-+b.position).map(t=>({predicted:+t.position,team:t}));

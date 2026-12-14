@@ -158,6 +158,8 @@
   .fx .v{color:var(--muted);font-size:11px}
   .fxkey{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin:-4px 0 14px}
   .fxkey .fdr{width:18px;text-align:center}
+  .fdrlist{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0 12px;font-size:13px}
+  .fdrlist .fdr{width:22px;text-align:center;font-size:12px;padding:2px 0;margin-right:4px}
   .pslot .psub.fdr{display:block;border-radius:0;font-size:10.5px;padding:1px 4px}
   .standings{max-width:420px}
   .standings tr.lead td{color:var(--gold)}
@@ -485,10 +487,9 @@ function scoreMatch(pred,actual){
     const names=Object.keys(byPlayer).sort();
     const find=(rows,catId,refId)=>rows.find(r=>r.category_id===catId&&(refId===undefined||r.ref_id===refId));
     const resultRow=(catId,refId="")=>seasonResults.find(r=>r.category_id===catId&&r.ref_id===refId);
-    const matchLabel=id=>{const m=seasonMatches.find(x=>x.match_id===id);return m?dual(`${m.home_abbr} vs ${m.away_abbr}`,`${m.home_abbr}-${m.away_abbr}`):esc(id);};
+    const matchLabel=id=>{const m=seasonMatches.find(x=>x.match_id===id);return m?esc(`${m.home_team} vs ${m.away_team}`):esc(id);};
     const playerLabel=id=>{const p=seasonPlayers.find(x=>x.element_id===id);return p?dual(`${p.name} (${p.team})`,shortName(p)):esc(id);};
-    const teamAbbr=Object.fromEntries(seasonMatches.flatMap(m=>[[m.home_team,m.home_abbr],[m.away_team,m.away_abbr]]));
-    const teamLabel=t=>dual(t,teamAbbr[t]||t);
+    const teamLabel=t=>esc(t);
 
     const seasonLive=(live&&live.season===season)?live:null;
     const matchStatus=id=>{
@@ -500,7 +501,7 @@ function scoreMatch(pred,actual){
     };
     const kamperLines=seasonMatches.map(m=>{
       const actual=resultRow("kamper",m.match_id);
-      return{id:"kamper",label:dual(`${m.home_abbr} vs ${m.away_abbr}`,`${m.home_abbr}-${m.away_abbr}`),
+      return{id:"kamper",label:esc(`${m.home_team} vs ${m.away_team}`),
         result:actual&&actual.answer?actual.answer+matchStatus(m.match_id):"",cell:n=>{
         const sub=find(byPlayer[n],"kamper",m.match_id);
         if(!sub)return{text:"–",pts:null};
@@ -682,6 +683,15 @@ function scoreMatch(pred,actual){
       </div>
     </section>
     <section class="block">
+      <div class="head"><h2 class="disp">Match difficulty colours</h2></div>
+      <div class="rec">
+        <div class="cap">FPL's fixture difficulty, from the team's point of view</div>
+        <div class="fdrlist">${[[1,"Very easy"],[2,"Easy"],[3,"Medium"],[4,"Hard"],[5,"Very hard"]].map(([d,t])=>
+          `<div><span class="${fdrClass(d)}">${d}</span> ${t}</div>`).join("")}</div>
+        <div class="det">When you pick your FPL squad, each club's opponent is coloured by how hard FPL rates the match for that club: in the fixture list, in the player search ("LEE (H)" = at home against Leeds, "(A)" = away) and under each shirt on the pitch. It is only a guide and doesn't affect the scoring.</div>
+      </div>
+    </section>
+    <section class="block">
       <div class="head"><h2 class="disp">When it's final</h2></div>
       <div class="rec">
         <div class="cap">The first stats update after the last match</div>
@@ -780,7 +790,7 @@ function scoreMatch(pred,actual){
     const a=`data-cat="${c.id}"`;
     if(c.type==="number")return `<input type="number" min="0" step="1" inputmode="numeric" ${a}>`;
     if(c.type==="team_pick")return `<select ${a}><option value="">Choose a team…</option>${teamNames.map(t=>`<option>${esc(t)}</option>`).join("")}</select>`;
-    if(c.type==="match_pick")return `<select ${a}><option value="">Choose a match…</option>${currentMatches.map(m=>`<option value="${m.match_id}">${m.home_abbr} vs ${m.away_abbr}</option>`).join("")}</select>`;
+    if(c.type==="match_pick")return `<select ${a}><option value="">Choose a match…</option>${currentMatches.map(m=>`<option value="${m.match_id}">${esc(m.home_team)} vs ${esc(m.away_team)}</option>`).join("")}</select>`;
     if(c.type==="player_pick")return `<button type="button" class="pickfield" data-pick="${c.id}"></button>`;
     return `<input type="text" ${a}>`;
   }
@@ -995,7 +1005,7 @@ function scoreMatch(pred,actual){
       const errors=[],kamper={},cats={};
       currentMatches.forEach(m=>{
         const h=$(`[data-score="${m.match_id}"][data-side="h"]`).value,a=$(`[data-score="${m.match_id}"][data-side="a"]`).value;
-        if(!/^\d{1,2}$/.test(h)||!/^\d{1,2}$/.test(a))errors.push(`Score for ${m.home_abbr} vs ${m.away_abbr}`);
+        if(!/^\d{1,2}$/.test(h)||!/^\d{1,2}$/.test(a))errors.push(`Score for ${m.home_team} vs ${m.away_team}`);
         else kamper[m.match_id]=`${+h}-${+a}`;
       });
       formCats.forEach(c=>{
