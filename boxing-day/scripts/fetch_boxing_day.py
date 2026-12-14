@@ -130,13 +130,18 @@ def main():
     player_rows = sorted(
         [[season, p["id"], f"{p['first_name']} {p['second_name']}".strip(),
           pos_by_type.get(p["element_type"], "?"), team_abbr_by_id.get(p["team"], "?"), p["web_name"],
-          p.get("total_points", "")]
+          p.get("total_points", ""), p.get("status", ""),
+          "" if p.get("chance_of_playing_next_round") is None else p["chance_of_playing_next_round"],
+          " ".join(str(p.get("news") or "").split())]
          for p in eligible],
         key=lambda r: (r[3], r[4], r[2]),
     )
     # web_name is FPL's short display name ("Wan-Bissaka"), shown on the squad pitch;
-    # season_points is their FPL total so far this season, which the form sorts by
-    player_header = ["season", "element_id", "name", "position", "team", "web_name", "season_points"]
+    # season_points is their FPL total so far this season, which the form sorts by;
+    # status (a available, d doubtful, i injured, s suspended, u/n unavailable),
+    # chance (% chance of playing, blank when FPL gives none) and news mark who's out
+    player_header = ["season", "element_id", "name", "position", "team", "web_name", "season_points",
+                     "status", "chance", "news"]
     replace_season_block(DATA / "eligible-players.csv", player_header, season, player_rows)
     print(f"{season}: wrote {len(eligible)} eligible player(s) from {len(playing_team_abbrs)} clubs.")
 

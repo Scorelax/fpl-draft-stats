@@ -126,6 +126,17 @@
   .pslot.empty .pnm{background:rgba(20,7,32,.6);color:rgba(255,255,255,.85);font-weight:700;letter-spacing:.04em}
   .pslot.empty.extra{opacity:.45}
   .pslot.empty.extra:hover{opacity:.8}
+  /* injured / doubtful / unavailable, from FPL's status */
+  .avail{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;border-radius:5px;
+    padding:1px 5px;margin-left:6px;vertical-align:1px;border:1px solid;white-space:nowrap}
+  .avail.warn{color:var(--gold);border-color:rgba(255,201,77,.5);background:rgba(255,201,77,.1)}
+  .avail.out{color:#ff6b6b;border-color:rgba(255,107,107,.5);background:rgba(255,107,107,.1)}
+  .avail.gone{color:var(--muted);border-color:var(--line-strong)}
+  .ppnews{display:block;font-size:11.5px;margin-top:1px}
+  .ppnews.warn{color:var(--gold)}.ppnews.out{color:#ff8a8a}.ppnews.gone{color:var(--muted)}
+  .pflag{position:absolute;top:-4px;left:calc(50% - 36px);width:20px;height:20px;border-radius:50%;z-index:2;
+    font-size:12px;font-weight:900;line-height:20px;text-align:center;color:#1a0a24;box-shadow:0 2px 5px rgba(0,0,0,.4)}
+  .pflag.warn{background:var(--gold)}.pflag.out{background:#ff6b6b}.pflag.gone{background:#9b8bab}
   .standings{max-width:420px}
   .standings tr.lead td{color:var(--gold)}
   .standings td:first-child,.standings th:first-child{width:1%}
@@ -380,11 +391,22 @@ function emptyShirtSVG(){
   </svg>`;
 }
 const POS_NAME={GKP:"goalkeeper",DEF:"defender",MID:"midfielder",FWD:"forward"};
+// FPL's availability (status/chance/news columns, from the Dec 25 fetch): null when fit
+function availability(p){
+  const st=p.status||"a";
+  if(st==="a")return null;
+  if(st==="d"){const c=p.chance===""||p.chance===undefined?null:+p.chance;
+    return{cls:c===0?"out":"warn",label:c===null?"Doubtful":`${c}%`,news:p.news||""};}
+  if(st==="i")return{cls:"out",label:"Injured",news:p.news||""};
+  if(st==="s")return{cls:"out",label:"Suspended",news:p.news||""};
+  return{cls:"gone",label:"Unavailable",news:p.news||""};
+}
 function pitchHTML(players,{pts=null,editable=false,empty=[]}={}){
   return `<div class="pitch">${[...POS_ORDER].reverse().map(pos=>`<div class="prow">${players.filter(p=>p.position===pos).map(p=>{
     const known=pts&&pts[p.element_id]!==undefined;
     return `<div class="pslot${editable?" tap":""}"${editable?` data-slot="${pos}" data-replace="${p.element_id}" role="button" tabindex="0" aria-label="Swap ${esc(p.name)}"`:""}>
       ${editable?`<button type="button" class="pslot-x" data-remove="${p.element_id}" aria-label="Remove ${esc(p.name)}">×</button>`:""}
+      ${editable&&availability(p)?(a=>`<span class="pflag ${a.cls}" title="${esc(a.news||a.label)}">!</span>`)(availability(p)):""}
       ${shirtSVG(p.team,pos==="GKP")}
       <div class="plabel"><div class="pnm" title="${esc(p.name)}">${esc(shortName(p))}</div><div class="psub${known?" pts":""}">${known?pts[p.element_id]:esc(p.team)}</div></div>
     </div>`;}).join("")}${empty.filter(e=>e.pos===pos).map(e=>`<div class="pslot tap empty${e.extra?" extra":""}" data-slot="${pos}" role="button" tabindex="0" aria-label="Add a ${POS_NAME[pos]}${e.extra?" (optional)":""}">
@@ -845,10 +867,10 @@ function scoreMatch(pred,actual){
           if(squad.includes(p.element_id)){cls="on";act="✓ In squad";dis=slotMode;}
           else{const why=blockReason(p,rest);dis=!!why;act=why||(slotMode&&pp.replace?"⇄ Swap in":"+ Add");}
         }else if(p.element_id===current){cls="on";act="✓ Chosen";}
-        const pts=seasonPts(p);
+        const pts=seasonPts(p),av=availability(p);
         return `<button type="button" class="pprow ${cls}" data-pp="${p.element_id}" ${dis?"disabled":""}>
           <span class="pppos ${p.position}">${p.position}</span>
-          <span class="ppname">${esc(p.name)}<small>${esc(clubName[p.team]||p.team)}</small></span>
+          <span class="ppname">${esc(p.name)}${av?`<span class="avail ${av.cls}">${av.label}</span>`:""}<small>${esc(clubName[p.team]||p.team)}</small>${av&&av.news?`<small class="ppnews ${av.cls}">${esc(av.news)}</small>`:""}</span>
           <span class="pppts">${pts===null?"":`${pts}<small>pts</small>`}</span>
           <span class="ppact">${act}</span></button>`;
       }).join(""):`<div class="hint" style="padding:16px">No players match.</div>`;
