@@ -488,9 +488,11 @@ function scoreMatch(pred,actual){
     const names=Object.keys(byPlayer).sort();
     const find=(rows,catId,refId)=>rows.find(r=>r.category_id===catId&&(refId===undefined||r.ref_id===refId));
     const resultRow=(catId,refId="")=>seasonResults.find(r=>r.category_id===catId&&r.ref_id===refId);
-    const matchLabel=id=>{const m=seasonMatches.find(x=>x.match_id===id);return m?esc(`${m.home_team} vs ${m.away_team}`):esc(id);};
+    // answers stay short, so everyone's fit side by side; the bets themselves use full names
+    const matchLabel=id=>{const m=seasonMatches.find(x=>x.match_id===id);return m?dual(`${m.home_abbr} vs ${m.away_abbr}`,`${m.home_abbr}-${m.away_abbr}`):esc(id);};
     const playerLabel=id=>{const p=seasonPlayers.find(x=>x.element_id===id);return p?dual(`${p.name} (${p.team})`,shortName(p)):esc(id);};
-    const teamLabel=t=>esc(t);
+    const teamAbbr=Object.fromEntries(seasonMatches.flatMap(m=>[[m.home_team,m.home_abbr],[m.away_team,m.away_abbr]]));
+    const teamLabel=t=>dual(t,teamAbbr[t]||t);
 
     const seasonLive=(live&&live.season===season)?live:null;
     const matchStatus=id=>{
