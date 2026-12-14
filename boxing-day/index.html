@@ -139,6 +139,7 @@
   .pflag.warn{background:var(--gold)}.pflag.out{background:#ff6b6b}.pflag.gone{background:#9b8bab}
   .utimer{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);
     padding:10px 14px;margin-bottom:16px;font-size:13.5px;color:var(--muted)}
+  .utimer[hidden]{display:none}
   .utimer b{color:var(--text);font-variant-numeric:tabular-nums}
   .utimer .cd{font-family:'Archivo',sans-serif;font-weight:900;font-size:17px;color:var(--gold);font-variant-numeric:tabular-nums}
   .utimer .msg{flex:1;min-width:0}
@@ -539,19 +540,12 @@ function scoreMatch(pred,actual){
     const totals={};
     names.forEach(n=>{totals[n]=allLines.reduce((s,l)=>{const c=l.cell(n);return s+(c.pts||0);},0);});
 
-    // categories FPL bonus points can still flip until FPL confirms them
-    // (keeper saves are a plain match stat, bonus doesn't touch them)
-    const BONUS_CATS=["spiller_mest_fpl","fpl_score"];
-    const bonusSwing=categories.filter(c=>BONUS_CATS.includes(c.id)).reduce((s,c)=>s+(+c.points||0),0);
-    const bonusPts={};
-    names.forEach(n=>{bonusPts[n]=allLines.filter(l=>BONUS_CATS.includes(l.id)).reduce((s,l)=>s+(l.cell(n).pts||0),0);});
-
-    return{season,seasonSubs,seasonResults,seasonPlayers,byPlayer,names,allLines,totals,seasonLive,bonusPts,bonusSwing,
+    return{season,seasonSubs,seasonResults,seasonPlayers,byPlayer,names,allLines,totals,seasonLive,
       fplTotals,maxFpl,ptsById:seasonPoints.length?ptsById:null};
   }
 
   function renderSeasonHTML(scoring){
-    const{names,allLines,totals,seasonResults,seasonSubs,seasonPlayers,byPlayer,seasonLive,bonusPts,bonusSwing,fplTotals,maxFpl,ptsById}=scoring;
+    const{names,allLines,totals,seasonResults,seasonSubs,seasonPlayers,byPlayer,seasonLive,fplTotals,maxFpl,ptsById}=scoring;
     if(!seasonSubs.length){
       return `<div class="rec"><div class="cap">No forms submitted yet</div></div>`;
     }
@@ -564,33 +558,22 @@ function scoreMatch(pred,actual){
           names.map(n=>`<tr><td>–</td><td>${esc(n)}</td><td><b>–</b></td></tr>`).join("")}</tbody></table></div>`;
     }else{
       const ranked=[...names].sort((a,b)=>totals[b]-totals[a]);
-      const allDone=!!seasonLive&&seasonLive.matches_finished===seasonLive.matches_total;
-      const bonusPending=allDone&&seasonLive.fpl_confirmed===false;
+      // final from the first stats update after the last match (see Rules)
+      const isFinal=!!seasonLive&&seasonLive.final===true;
       const top=ranked.length?totals[ranked[0]]:null;
       const leaders=ranked.filter(n=>totals[n]===top);
-      // could FPL still change the winner? worst case: every leader loses all its
-      // bonus-dependent points and someone else gains every one they don't have yet
-      const winnerCanChange=bonusPending&&(leaders.length>1||ranked.some(o=>!leaders.includes(o)&&
-        totals[o]-bonusPts[o]+bonusSwing>=Math.min(...leaders.map(l=>totals[l]-bonusPts[l]))));
-      const star=n=>winnerCanChange&&leaders.includes(n)?"*":"";
       let rank=0,lastScore=null;
       const rows=ranked.map((n,i)=>{
         if(totals[n]!==lastScore){rank=i+1;lastScore=totals[n];}
-        return `<tr${rank===1?' class="lead"':''}><td>${rank}</td><td>${esc(n)}</td><td><b>${totals[n]}${star(n)}</b></td></tr>`;
+        return `<tr${rank===1?' class="lead"':''}><td>${rank}</td><td>${esc(n)}</td><td><b>${totals[n]}</b></td></tr>`;
       }).join("");
-      if(allDone&&leaders.length){
-        const who=leaders.join(" &amp; ");
-        const note=winnerCanChange
-          ?`* FPL hasn't confirmed bonus points yet, and a change there could still change the winner. This updates automatically once FPL confirms them.`
-          :bonusPending?`FPL hasn't confirmed bonus points yet, but no change there can change the winner.`:``;
+      if(isFinal&&leaders.length){
         winnerHTML=`<div class="rec"><div class="cap">${leaders.length>1?"Shared winners":"Winner"}</div>
-          <div class="who" style="font-size:22px;margin:4px 0">${who}${winnerCanChange?"*":""} · ${top} pts</div>
-          ${note?`<div class="det">${note}</div>`:""}</div>`;
+          <div class="who" style="font-size:22px;margin:4px 0">${leaders.map(esc).join(" &amp; ")} · ${top} pts</div></div>`;
       }
       standingsHTML=`
         <div class="subhead">Standings</div>
-        <div class="tablewrap standings"><table><thead><tr><th>#</th><th>Player</th><th>Points</th></tr></thead><tbody>${rows}</tbody></table></div>
-        ${winnerCanChange?`<div class="det" style="color:var(--muted);margin-top:8px">* provisional - see above.</div>`:""}`;
+        <div class="tablewrap standings"><table><thead><tr><th>#</th><th>Player</th><th>Points</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     }
 
     const breakdownRows=allLines.map(l=>{
@@ -617,10 +600,11 @@ function scoreMatch(pred,actual){
     }).join("");
 
     let liveHTML="";
-    if(seasonLive&&seasonResults.length&&seasonLive.matches_finished!==seasonLive.matches_total){
+    if(seasonLive&&seasonResults.length&&seasonLive.final!==true){
       const upd=new Date(seasonLive.updated_at).toLocaleString("en-GB",{...OSLO,weekday:"short",hour:"2-digit",minute:"2-digit"});
+      const allOver=seasonLive.matches_finished===seasonLive.matches_total;
       liveHTML=`<div class="rec"><div class="cap">Live · provisional</div>
-        <div class="det">${seasonLive.matches_finished} of ${seasonLive.matches_total} matches finished · results last updated ${upd}.</div></div>`;
+        <div class="det">${allOver?"Every match has finished, waiting for FPL's points from the last one":`${seasonLive.matches_finished} of ${seasonLive.matches_total} matches finished`} · results last updated ${upd}.</div></div>`;
     }
     // phones: one card per line, everyone's answer in a grid under it
     const breakdownCards=allLines.map(l=>`<div class="bcard">
@@ -679,6 +663,13 @@ function scoreMatch(pred,actual){
         <div class="who">1 GK · 3–5 DEF · 3–5 MID · 1–3 FWD</div>
         <div class="det">Max 3 players from any single club. Only players from clubs playing on Boxing Day are eligible. The category score is that squad's combined FPL points from the day's matches.</div>
       </div>
+    </section>
+    <section class="block">
+      <div class="head"><h2 class="disp">When it's final</h2></div>
+      <div class="rec">
+        <div class="cap">The first stats update after the last match</div>
+        <div class="det">The result is final at the first stats update after the day's last match has finished. FPL points count as they are then, bonus points included. FPL only confirms bonus points once the whole gameweek is over, and any change after that doesn't count.</div>
+      </div>
     </section>`;
 
   // ---------- tab: Overview (current season, submissions + live points) ----------
@@ -686,7 +677,7 @@ function scoreMatch(pred,actual){
 
   // ---- countdown to the next stats update ----
   // The times boxing-day-live-results.yml runs (UTC): every 10 minutes from 11:07
-  // on Dec 26, then 07:17 and 10:17 on Dec 27 - keep the two in step.
+  // to 23:57 on Dec 26 - keep the two in step. Stops once the result is final.
   (function updateTimer(){
     if(!currentSeason||!currentMatches.length)return;
     const year=+currentSeason.split("/")[0];
@@ -694,11 +685,9 @@ function scoreMatch(pred,actual){
     const firstKickoff=kickoffs.length?Math.min(...kickoffs):Date.UTC(year,11,26,12);
     const runs=[];
     for(let h=11;h<=23;h++)for(let m=7;m<60;m+=10)runs.push(Date.UTC(year,11,26,h,m));
-    runs.push(Date.UTC(year,11,27,7,17),Date.UTC(year,11,27,10,17));
     const useful=runs.filter(t=>t>firstKickoff);   // before the first kickoff a run changes nothing
     const ownLive=live&&live.season===currentSeason?live:null;
-    const allDone=ownLive&&ownLive.matches_total&&ownLive.matches_finished===ownLive.matches_total;
-    if(allDone&&ownLive.fpl_confirmed!==false)return;   // final: nothing more to wait for
+    if(ownLive&&ownLive.final===true)return;   // final: nothing more to wait for
     const el=document.getElementById("uTimer");
     const shownAt=ownLive?Date.parse(ownLive.updated_at):0;   // the stats on screen
     const clock=t=>new Date(t).toLocaleTimeString("en-GB",{...OSLO,hour:"2-digit",minute:"2-digit"});

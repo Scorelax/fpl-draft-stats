@@ -9,6 +9,12 @@ late correction from the data providers) is always replaced by the latest.
 Only matches that have kicked off count; until the first kickoff the script
 changes nothing.
 
+The result is final at the first run after the last match has finished - by
+the Premier League's feed, and by FPL's (`finished_provisional`: the match's
+bonus points are in). That run sets "final" in live.json, and every later run
+leaves everything as it is: bonus points FPL confirms or corrects afterwards
+don't count (the league's rule). FORCE=1 recomputes a final season anyway.
+
 Sources:
   footballapi.pulselive.com (what premierleague.com's match centre runs on):
     GET /football/fixtures/<id>      status (U upcoming / L live / C complete),
@@ -220,11 +226,11 @@ def match_results(season, played):
 # ---------- draft FPL API: player points and saves ----------
 
 def fpl_points(season, matches):
-    """(gw, {element_id: (points, saves)}, confirmed) for every player in the
-    Boxing Day fixtures that have kicked off - confirmed is True once FPL has
-    marked every one of those fixtures `finished` (bonus points confirmed,
-    nothing left to change). (None, None, None) if this season's gameweek
-    isn't in the draft API (a past season)."""
+    """(gw, {element_id: (points, saves)}, done) for every player in the
+    Boxing Day fixtures that have kicked off - done is True once FPL has
+    marked every one of those fixtures `finished_provisional` (over, bonus
+    points added). (None, None, None) if this season's gameweek isn't in the
+    draft API (a past season)."""
     year = int(season[:4])
     bootstrap = fetch_json(f"{DRAFT}/bootstrap-static")
     abbr = {t["id"]: t["short_name"] for t in bootstrap["teams"]}
@@ -258,14 +264,21 @@ def fpl_points(season, matches):
             else:
                 pts, saves = el["stats"].get("total_points", 0), el["stats"].get("saves", 0)
             out[int(eid)] = (pts, saves)
-        confirmed = all(f["finished"] for f in live["fixtures"] if f["id"] in bd_fixtures)
-        return gw, out, confirmed
+        done = all(f["finished_provisional"] or f["finished"] for f in live["fixtures"] if f["id"] in bd_fixtures)
+        return gw, out, done
     return None, None, None
 
 
 def main():
     season = target_season()
     dry = os.environ.get("DRY_RUN") == "1"
+    try:
+        old = json.loads((DATA / "live.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        old = {}
+    if old.get("season") == season and old.get("final") and not os.environ.get("FORCE"):
+        print(f"{season} is final since {old.get('updated_at')} - nothing changes any more (FORCE=1 to recompute).")
+        return
     match_header, all_match_rows, matches = fetch_matches(season)
     played = [m for m in matches if m.get("started")]
     finished = sum(m["status"] == "C" for m in matches)
@@ -278,9 +291,9 @@ def main():
 
     _, players = read_csv(DATA / "eligible-players.csv")
     players = [p for p in players if p["season"] == season]
-    gw, fpl, fpl_confirmed = (None, None, None)
+    gw, fpl, fpl_done = (None, None, None)
     if players:
-        gw, fpl, fpl_confirmed = fpl_points(season, matches)
+        gw, fpl, fpl_done = fpl_points(season, matches)
     point_rows = None
     if fpl is not None:
         started_teams = {t for m in played for t in (m["row"]["home_abbr"], m["row"]["away_abbr"])}
@@ -293,7 +306,7 @@ def main():
         point_rows = [{"season": season, "element_id": p["element_id"], "points": pts.get(p["element_id"], 0)}
                       for p in players]
         print(f"FPL: GW{gw}, points for {len(live_players)} players from clubs that have kicked off"
-              f" - {'confirmed by FPL' if fpl_confirmed else 'bonus not confirmed yet'}.")
+              f" - {'all finished in FPL, bonus in' if fpl_done else 'not all finished in FPL yet'}.")
     else:
         print("FPL: no Boxing Day gameweek in the draft API's current season - skipping FPL categories.")
 
@@ -325,14 +338,17 @@ def main():
             r["home_score"], r["away_score"] = by_id[r["match_id"]]["home_goals"], by_id[r["match_id"]]["away_goals"]
     write_csv(DATA / "matches.csv", match_header, all_match_rows)
 
+    # every match over, by both sources (no FPL data for a past season: the feed alone)
+    final = finished == len(matches) and fpl_done is not False
+    if final:
+        print("Every match has finished - this is the final result.")
     live = {
         "season": season,
         "updated_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "matches_total": len(matches),
         "matches_finished": finished,
-        # true once FPL has confirmed every fixture (bonus included); null if
-        # this season has no FPL data
-        "fpl_confirmed": fpl_confirmed,
+        # true from the first run after the last match: nothing changes after that
+        "final": final,
         "matches": {m["id"]: {"status": m["status"], "clock": m["clock"]} for m in matches},
     }
     (DATA / "live.json").write_text(json.dumps(live, indent=2) + "\n", encoding="utf-8")
