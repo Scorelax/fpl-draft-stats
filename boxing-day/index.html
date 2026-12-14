@@ -117,6 +117,9 @@
     background:var(--ink);color:#fff;font-size:15px;line-height:19px;cursor:pointer;z-index:2;padding:0}
   .pslot-x:hover{background:var(--magenta)}
   #squadList .pitch{margin-top:14px}
+  .standings{max-width:420px}
+  .standings tr.lead td{color:var(--gold)}
+  .standings td:first-child,.standings th:first-child{width:1%}
   .squadgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
   .squadcard{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:14px}
   .squadcard.best{border-color:rgba(255,201,77,.6);box-shadow:0 0 26px rgba(255,201,77,.12)}
@@ -494,7 +497,13 @@ function scoreMatch(pred,actual){
       return `<div class="rec"><div class="cap">No forms submitted yet</div></div>`;
     }
     let standingsHTML="",winnerHTML="";
-    if(seasonResults.length){
+    if(!seasonResults.length){
+      // nothing scored yet: everyone who has submitted, no points
+      standingsHTML=`
+        <div class="subhead">Standings</div>
+        <div class="tablewrap standings"><table><thead><tr><th>#</th><th>Player</th><th>Points</th></tr></thead><tbody>${
+          names.map(n=>`<tr><td>–</td><td>${esc(n)}</td><td><b>–</b></td></tr>`).join("")}</tbody></table></div>`;
+    }else{
       const ranked=[...names].sort((a,b)=>totals[b]-totals[a]);
       const allDone=!!seasonLive&&seasonLive.matches_finished===seasonLive.matches_total;
       const bonusPending=allDone&&seasonLive.fpl_confirmed===false;
@@ -508,7 +517,7 @@ function scoreMatch(pred,actual){
       let rank=0,lastScore=null;
       const rows=ranked.map((n,i)=>{
         if(totals[n]!==lastScore){rank=i+1;lastScore=totals[n];}
-        return `<tr><td>${rank}</td><td>${n}</td><td><b>${totals[n]}${star(n)}</b></td></tr>`;
+        return `<tr${rank===1?' class="lead"':''}><td>${rank}</td><td>${esc(n)}</td><td><b>${totals[n]}${star(n)}</b></td></tr>`;
       }).join("");
       if(allDone&&leaders.length){
         const who=leaders.join(" &amp; ");
@@ -521,7 +530,7 @@ function scoreMatch(pred,actual){
       }
       standingsHTML=`
         <div class="subhead">Standings</div>
-        <div class="tablewrap"><table><thead><tr><th>#</th><th>Player</th><th>Points</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <div class="tablewrap standings"><table><thead><tr><th>#</th><th>Player</th><th>Points</th></tr></thead><tbody>${rows}</tbody></table></div>
         ${winnerCanChange?`<div class="det" style="color:var(--muted);margin-top:8px">* provisional - see above.</div>`:""}`;
     }
 
