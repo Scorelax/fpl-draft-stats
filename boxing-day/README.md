@@ -67,6 +67,8 @@ The form is built into the site's **Edit form** tab. It's shared with Table Pred
 
 The Overview tab shows each player's FPL squad on a pitch, one shirt per player in their club's colours (`KITS` in `index.html`; a club missing there gets a plain shirt, so add it when a new club comes up). The shirts carry FPL's short names (`web_name` in `data/eligible-players.csv`) and, once known, each player's points.
 
+In the form the same pitch shows the open places: tap one to add a player for that position, or tap a player to swap them. The picker sorts by FPL points so far this season (`season_points` in `data/eligible-players.csv`, written by the Dec 25 fetch, so they're as of that morning).
+
 ### `data/categories.csv`
 The things players predict each year, with a `type` telling the form and the scoring how that category is answered, a `points` value (see Scoring), and `last_season`: blank for active categories, or the last season a retired category was played. `var_omgjoringer` was retired after 2025/26, since there's no data source for it. It still counts in the seasons it was played.
 
