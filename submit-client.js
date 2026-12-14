@@ -9,7 +9,7 @@
 // The receiver's web app URL (apps-script/README.md). Not a secret.
 const SUBMIT_URL = "https://script.google.com/macros/s/AKfycbzFhaXnZaos5GUmdA2f4duyotTNVeaSFprNzNhgNDprT-y0XDZJKaZIn8MtJSHZN5Zl4w/exec";
 // The OAuth client ID for "Sign in with Google" (apps-script/README.md). Not a secret.
-const GOOGLE_CLIENT_ID = "";
+const GOOGLE_CLIENT_ID = "1062107052409-l5ndlrmt99i3qamh6aihkse2eq1p9eth.apps.googleusercontent.com";
 const GSI_SRC = "https://accounts.google.com/gsi/client";
 
 (() => {
