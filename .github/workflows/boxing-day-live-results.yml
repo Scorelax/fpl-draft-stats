@@ -6,6 +6,8 @@ on:
     # the top of the hour, since GitHub delays scheduled runs most at :00.
     # If the round's date is ever changed (ROUND_DATE in fetch_boxing_day.py),
     # change the day here too.
+    # The Overview's countdown (updateTimer in boxing-day/index.html) assumes these
+    # times - change it too if they change.
     - cron: "7-59/10 11-23 26 12 *"
     # passes the next morning, in case FPL confirms bonus points late
     - cron: "17 7,10 27 12 *"
