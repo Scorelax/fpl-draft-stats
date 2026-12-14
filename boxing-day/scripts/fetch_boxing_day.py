@@ -118,8 +118,12 @@ def main():
             away_score if away_score is not None else "",
         ])
 
+    difficulty = fixture_difficulty(day)
+    for r in match_rows:
+        r.extend(difficulty.get((r[4], r[7]), ("", "")))
     match_header = ["season", "match_id", "home_team", "home_team_id", "home_abbr",
-                     "away_team", "away_team_id", "away_abbr", "kickoff", "home_score", "away_score"]
+                     "away_team", "away_team_id", "away_abbr", "kickoff", "home_score", "away_score",
+                     "home_difficulty", "away_difficulty"]
     replace_season_block(DATA / "matches.csv", match_header, season, match_rows)
     print(f"{season}: wrote {len(match_rows)} fixture(s), {len(playing_team_abbrs)} clubs playing.")
 
@@ -127,6 +131,20 @@ def main():
 
     (DATA / "current-season.txt").write_text(season, encoding="utf-8")
     print(f"current-season.txt set to {season}.")
+
+
+def fixture_difficulty(day):
+    """{(home_abbr, away_abbr): (home_difficulty, away_difficulty)} for the day's
+    matches: FPL's fixture difficulty rating, 1 (easy) to 5 (hard), for each
+    side. Only shown in the form, so if FPL's API fails the columns stay blank."""
+    try:
+        teams = {t["id"]: t["short_name"] for t in fetch_json("https://fantasy.premierleague.com/api/bootstrap-static/")["teams"]}
+        return {(teams[f["team_h"]], teams[f["team_a"]]): (f["team_h_difficulty"], f["team_a_difficulty"])
+                for f in fetch_json("https://fantasy.premierleague.com/api/fixtures/")
+                if (f.get("kickoff_time") or "").startswith(day)}
+    except Exception as err:   # noqa: BLE001 - nice to have, never worth failing the fetch over
+        print(f"WARNING: no fixture difficulty from FPL ({err}).")
+        return {}
 
 
 def write_players(season, playing_team_abbrs):

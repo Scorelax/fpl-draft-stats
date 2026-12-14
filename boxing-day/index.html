@@ -56,7 +56,7 @@
   table{width:100%;border-collapse:collapse;font-size:14px;min-width:480px}
   thead th{background:var(--ink-2);text-align:left;padding:12px;font-family:'Archivo',sans-serif;
     font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
-  tbody td{padding:12px;border-top:1px solid var(--line);white-space:nowrap}
+  tbody td{padding:12px;border-top:1px solid var(--line)}
   tbody tr:hover{background:rgba(255,255,255,.03)}
   .vs{color:var(--muted);margin:0 8px}
   .tag{display:inline-block;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;
@@ -145,6 +145,20 @@
   .utimer .msg{flex:1;min-width:0}
   .utimer .pulse{flex:none;width:8px;height:8px;border-radius:50%;background:var(--mint);animation:upulse 1.2s ease-in-out infinite}
   @keyframes upulse{50%{opacity:.25}}
+  .standings table{min-width:0}
+  /* FPL's fixture difficulty colours, 1 easy - 5 hard */
+  .fdr{display:inline-block;border-radius:4px;padding:0 5px;font-weight:800;font-size:11px;letter-spacing:.02em;white-space:nowrap}
+  .fdr1{background:#375523;color:#fff}.fdr2{background:#01fc7a;color:#1a1a1a}.fdr3{background:#e7e7e7;color:#1a1a1a}
+  .fdr4{background:#ff1751;color:#fff}.fdr5{background:#80072d;color:#fff}.fdr0{background:rgba(255,255,255,.12);color:var(--text)}
+  .fxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:14px}
+  .fx{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:7px 10px}
+  .fx .when{font-size:11px;color:var(--muted);margin-bottom:3px}
+  .fx .teams{display:flex;align-items:center;gap:6px;font-size:13px}
+  .fx .teams .fdr{font-size:12.5px;padding:2px 7px}
+  .fx .v{color:var(--muted);font-size:11px}
+  .fxkey{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin:-4px 0 14px}
+  .fxkey .fdr{width:18px;text-align:center}
+  .pslot .psub.fdr{display:block;border-radius:0;font-size:10.5px;padding:1px 4px}
   .standings{max-width:420px}
   .standings tr.lead td{color:var(--gold)}
   .standings td:first-child,.standings th:first-child{width:1%}
@@ -409,14 +423,17 @@ function availability(p){
   if(st==="s")return{cls:"out",label:"Suspended",news:p.news||""};
   return{cls:"gone",label:"Unavailable",news:p.news||""};
 }
-function pitchHTML(players,{pts=null,editable=false,empty=[]}={}){
+// fx: club abbr -> {opp, home, diff}: the form shows each player's opponent under the shirt, like FPL
+const fdrClass=d=>`fdr fdr${d>=1&&d<=5?d:0}`;
+const oppLabel=f=>`${f.opp} (${f.home?"H":"A"})`;
+function pitchHTML(players,{pts=null,editable=false,empty=[],fx=null}={}){
   return `<div class="pitch">${[...POS_ORDER].reverse().map(pos=>`<div class="prow">${players.filter(p=>p.position===pos).map(p=>{
     const known=pts&&pts[p.element_id]!==undefined;
     return `<div class="pslot${editable?" tap":""}"${editable?` data-slot="${pos}" data-replace="${p.element_id}" role="button" tabindex="0" aria-label="Swap ${esc(p.name)}"`:""}>
       ${editable?`<button type="button" class="pslot-x" data-remove="${p.element_id}" aria-label="Remove ${esc(p.name)}">×</button>`:""}
       ${editable&&availability(p)?(a=>`<span class="pflag ${a.cls}" title="${esc(a.news||a.label)}">!</span>`)(availability(p)):""}
       ${shirtSVG(p.team,pos==="GKP")}
-      <div class="plabel"><div class="pnm" title="${esc(p.name)}">${esc(shortName(p))}</div><div class="psub${known?" pts":""}">${known?pts[p.element_id]:esc(p.team)}</div></div>
+      <div class="plabel"><div class="pnm" title="${esc(p.name)}">${esc(shortName(p))}</div>${fx&&fx[p.team]&&!known?`<div class="psub ${fdrClass(fx[p.team].diff)}">${esc(oppLabel(fx[p.team]))}</div>`:`<div class="psub${known?" pts":""}">${known?pts[p.element_id]:esc(p.team)}</div>`}</div>
     </div>`;}).join("")}${empty.filter(e=>e.pos===pos).map(e=>`<div class="pslot tap empty${e.extra?" extra":""}" data-slot="${pos}" role="button" tabindex="0" aria-label="Add a ${POS_NAME[pos]}${e.extra?" (optional)":""}">
       ${emptyShirtSVG()}<div class="plabel"><div class="pnm">${pos}</div></div></div>`).join("")}</div>`).join("")}</div>`;
 }
@@ -652,7 +669,7 @@ function scoreMatch(pred,actual){
       <div class="tablewrap"><table>
         <thead><tr><th>Category</th><th class="hide-sm">Type</th><th>Points</th><th>Notes</th></tr></thead>
         <tbody>${categories.filter(c=>inSeason(c,currentSeason)).map(c=>
-          `<tr><td>${c.label_en}</td><td class="hide-sm"><span class="tag ${c.type==='number'?'number':c.type==='fpl_squad'?'squad':''}">${TYPE_LABEL[c.type]||c.type}</span></td><td>${c.id==='kamper'?'3 exact · 1 W/L/D':c.points}</td><td>${c.notes}</td></tr>`
+          `<tr><td>${c.label_en}</td><td class="hide-sm"><span class="tag ${c.type==='number'?'number':c.type==='fpl_squad'?'squad':''}">${TYPE_LABEL[c.type]||c.type}</span></td><td style="white-space:nowrap">${c.id==='kamper'?'3 exact · 1 W/L/D':c.points}</td><td>${c.notes}</td></tr>`
         ).join("")}</tbody>
       </table></div>
     </section>
@@ -730,6 +747,18 @@ function scoreMatch(pred,actual){
   const teamNames=[...new Set(currentMatches.flatMap(m=>[m.home_team,m.away_team]))].sort();
   const clubName=Object.fromEntries(currentMatches.flatMap(m=>[[m.home_abbr,m.home_team],[m.away_abbr,m.away_team]]));
   const playerById=Object.fromEntries(currentPlayers.map(p=>[p.element_id,p]));
+  // each club's Boxing Day opponent; diff is FPL's difficulty for that club (blank if FPL had none)
+  const fixtureOf={};
+  currentMatches.forEach(m=>{
+    fixtureOf[m.home_abbr]={opp:m.away_abbr,home:true,diff:+m.home_difficulty||0};
+    fixtureOf[m.away_abbr]={opp:m.home_abbr,home:false,diff:+m.away_difficulty||0};
+  });
+  const hasFdr=currentMatches.some(m=>+m.home_difficulty);
+  const fixturesGridHTML=()=>`<div class="fxgrid">${currentMatches.map(m=>`<div class="fx">
+      <div class="when">${kickoffOslo(m)}</div>
+      <div class="teams"><span class="${fdrClass(+m.home_difficulty)}" title="${esc(m.home_team)}">${m.home_abbr}</span><span class="v">vs</span><span class="${fdrClass(+m.away_difficulty)}" title="${esc(m.away_team)}">${m.away_abbr}</span></div>
+    </div>`).join("")}</div>
+    ${hasFdr?`<div class="fxkey"><span>How hard the match is for each team (FPL):</span><span style="white-space:nowrap">easy ${[1,2,3,4,5].map(d=>`<span class="${fdrClass(d)}">${d}</span>`).join(" ")} hard</span></div>`:""}`;
   // FPL points so far this season (from the fetch), the picker's default order
   const seasonPts=p=>p.season_points===undefined||p.season_points===""?null:+p.season_points;
   const byPos=(a,b)=>POS_ORDER.indexOf(a.position)-POS_ORDER.indexOf(b.position);
@@ -787,6 +816,7 @@ function scoreMatch(pred,actual){
       <section class="block">
         <div class="head"><h2 class="disp">FPL squad</h2></div>
         <div class="det" style="color:var(--muted);margin-bottom:12px">11 players from the clubs playing on Boxing Day: 1 GK · 3–5 DEF · 3–5 MID · 1–3 FWD · max ${MAX_PER_CLUB} from one club.</div>
+        ${fixturesGridHTML()}
         <div id="squadStatus"></div>
         <div id="squadList"></div>
         <button class="btn ghost" id="squadOpen" type="button" style="margin-top:14px">Pick from the full list</button>
@@ -860,7 +890,7 @@ function scoreMatch(pred,actual){
     function renderSquad(){
       $("#squadStatus").innerHTML=squadStatusHTML();
       const picked=squad.map(id=>playerById[id]).sort((a,b)=>byPos(a,b)||a.name.localeCompare(b.name));
-      $("#squadList").innerHTML=pitchHTML(picked,{editable:true,empty:emptySlots()});
+      $("#squadList").innerHTML=pitchHTML(picked,{editable:true,empty:emptySlots(),fx:fixtureOf});
     }
     function renderPickFields(){
       formCats.filter(c=>c.type==="player_pick").forEach(c=>{
@@ -916,7 +946,7 @@ function scoreMatch(pred,actual){
         const pts=seasonPts(p),av=availability(p);
         return `<button type="button" class="pprow ${cls}" data-pp="${p.element_id}" ${dis?"disabled":""}>
           <span class="pppos ${p.position}">${p.position}</span>
-          <span class="ppname">${esc(p.name)}${av?`<span class="avail ${av.cls}">${av.label}</span>`:""}<small>${esc(clubName[p.team]||p.team)}</small>${av&&av.news?`<small class="ppnews ${av.cls}">${esc(av.news)}</small>`:""}</span>
+          <span class="ppname">${esc(p.name)}${av?`<span class="avail ${av.cls}">${av.label}</span>`:""}<small>${esc(clubName[p.team]||p.team)}${fixtureOf[p.team]?` · <span class="${fdrClass(fixtureOf[p.team].diff)}">${esc(oppLabel(fixtureOf[p.team]))}</span>`:""}</small>${av&&av.news?`<small class="ppnews ${av.cls}">${esc(av.news)}</small>`:""}</span>
           <span class="pppts">${pts===null?"":`${pts}<small>pts</small>`}</span>
           <span class="ppact">${act}</span></button>`;
       }).join(""):`<div class="hint" style="padding:16px">No players match.</div>`;
