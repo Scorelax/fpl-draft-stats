@@ -27,7 +27,7 @@ scripts/
   archive_season.py             the closing job - see below
 ../.github/   (the repo root's - GitHub only reads these from there)
   workflows/
-    boxing-day-fetch-boxing-day.yml       runs fetch_boxing_day.py, 06:00 UTC Dec 25
+    boxing-day-fetch-boxing-day.yml       runs fetch_boxing_day.py, 06:00 UTC Dec 25; players only 09:05 UTC Dec 26
     submissions.yml                       records a submission from the form (shared with Table Predictions)
     boxing-day-live-results.yml           runs fetch_match_results.py every 10 min on Dec 26, twice Dec 27 morning
     boxing-day-archive-season.yml         runs archive_season.py, 09:00 UTC Dec 27-31 (closes once all matches are done)
@@ -67,7 +67,7 @@ The form is built into the site's **Edit form** tab. It's shared with Table Pred
 
 The Overview tab shows each player's FPL squad on a pitch, one shirt per player in their club's colours (`KITS` in `index.html`; a club missing there gets a plain shirt, so add it when a new club comes up). The shirts carry FPL's short names (`web_name` in `data/eligible-players.csv`) and, once known, each player's points.
 
-In the form the same pitch shows the open places: tap one to add a player for that position, or tap a player to swap them. The picker sorts by FPL points so far this season (`season_points` in `data/eligible-players.csv`, written by the Dec 25 fetch, so they're as of that morning). Injured, doubtful, suspended and departed players are marked in the picker and on the pitch, from FPL's `status`, `chance` and `news` (same fetch).
+In the form the same pitch shows the open places: tap one to add a player for that position, or tap a player to swap them. The picker sorts by FPL points so far this season (`season_points` in `data/eligible-players.csv`, written by the Dec 25 fetch and refreshed at 09:05 UTC (10:05 Norwegian time) on Dec 26 with `PLAYERS_ONLY=1`, which rewrites only this season's `eligible-players.csv`, for the clubs already in `matches.csv`). Injured, doubtful, suspended and departed players are marked in the picker and on the pitch, from FPL's `status`, `chance` and `news` (same fetch).
 
 ### `data/categories.csv`
 The things players predict each year, with a `type` telling the form and the scoring how that category is answered, a `points` value (see Scoring), and `last_season`: blank for active categories, or the last season a retired category was played. `var_omgjoringer` was retired after 2025/26, since there's no data source for it. It still counts in the seasons it was played.

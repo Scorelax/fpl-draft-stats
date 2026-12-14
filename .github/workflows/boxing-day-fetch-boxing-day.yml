@@ -3,6 +3,9 @@ name: Fetch Boxing Day fixtures + eligible players
 on:
   schedule:
     - cron: "0 6 25 12 *"   # 06:00 UTC on Dec 25 every year - the day before Boxing Day
+    # 09:05 UTC (10:05 Norwegian time) on Dec 26: players' FPL points and injury
+    # status only, fresh for the morning the form is filled in (PLAYERS_ONLY below)
+    - cron: "5 9 26 12 *"
   workflow_dispatch:          # manual runs from the Actions tab, e.g. for testing
     inputs:
       year:
@@ -29,6 +32,7 @@ jobs:
       - name: Fetch fixtures + eligible players
         env:
           BOXING_DAY_YEAR: ${{ github.event.inputs.year }}
+          PLAYERS_ONLY: ${{ github.event.schedule == '5 9 26 12 *' && '1' || '' }}
         run: python scripts/fetch_boxing_day.py
 
       - name: Commit and push if changed

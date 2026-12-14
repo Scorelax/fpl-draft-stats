@@ -16,6 +16,10 @@ is replaced on each run - prior seasons' rows are kept, since the whole
 point of the site is to build up multi-year history (see
 scripts/archive_season.py, which clears current-season.txt once the day
 is over so next year starts clean without ever touching this history).
+
+PLAYERS_ONLY=1 refreshes just eligible-players.csv (FPL points so far and
+injury status) for the clubs already in this season's matches.csv, leaving
+the fixtures and current-season.txt alone - the Dec 26 morning run.
 """
 import csv
 import datetime
@@ -73,6 +77,13 @@ ROUND_DATE = "12-26"
 def main():
     year = target_year()
     season = season_string(year)
+    if os.environ.get("PLAYERS_ONLY"):
+        with (DATA / "matches.csv").open(encoding="utf-8") as fh:
+            clubs = {abbr for m in csv.DictReader(fh) if m["season"] == season for abbr in (m["home_abbr"], m["away_abbr"])}
+        if not clubs:
+            sys.exit(f"ERROR: no {season} fixtures in matches.csv - run the full fetch first.")
+        write_players(season, clubs)
+        return
     # Only the matches played on ROUND_DATE count - see the constant's comment.
     # Dates are UK dates, which in December are UTC.
     day = f"{year}-{ROUND_DATE}"
@@ -112,6 +123,13 @@ def main():
     replace_season_block(DATA / "matches.csv", match_header, season, match_rows)
     print(f"{season}: wrote {len(match_rows)} fixture(s), {len(playing_team_abbrs)} clubs playing.")
 
+    write_players(season, playing_team_abbrs)
+
+    (DATA / "current-season.txt").write_text(season, encoding="utf-8")
+    print(f"current-season.txt set to {season}.")
+
+
+def write_players(season, playing_team_abbrs):
     bootstrap = fetch_json("https://draft.premierleague.com/api/bootstrap-static")
     pos_by_type = {t["id"]: t["singular_name_short"] for t in bootstrap["element_types"]}
     team_abbr_by_id = {t["id"]: t["short_name"] for t in bootstrap["teams"]}
@@ -144,9 +162,6 @@ def main():
                      "status", "chance", "news"]
     replace_season_block(DATA / "eligible-players.csv", player_header, season, player_rows)
     print(f"{season}: wrote {len(eligible)} eligible player(s) from {len(playing_team_abbrs)} clubs.")
-
-    (DATA / "current-season.txt").write_text(season, encoding="utf-8")
-    print(f"current-season.txt set to {season}.")
 
 
 if __name__ == "__main__":
