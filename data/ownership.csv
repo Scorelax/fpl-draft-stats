@@ -38,7 +38,7 @@ season,manager,element_id,player,event_in,event_out
 2026/27,David,445,Malick Thiaw,6,7
 2026/27,David,53,Johan Manzambi,7,
 2026/27,David,173,Bobby Thomas,7,10
-2026/27,David,194,Brandon Thomas-Asante,7,
+2026/27,David,194,Brandon Thomas-Asante,7,16
 2026/27,David,57,Đorđe Petrović,10,
 2026/27,David,61,Adrien Truffert,10,
 2026/27,David,503,Micky van de Ven,10,12
@@ -48,9 +48,11 @@ season,manager,element_id,player,event_in,event_out
 2026/27,David,498,Marcos Senesi Barón,12,14
 2026/27,David,553,Wilson Isidor,12,
 2026/27,David,95,Dango Ouattara,13,
-2026/27,David,372,Alexis Mac Allister,13,
+2026/27,David,372,Alexis Mac Allister,13,16
 2026/27,David,173,Bobby Thomas,14,
 2026/27,David,223,Jean-Philippe Mateta,15,
+2026/27,David,138,Charalampos Kostoulas,16,
+2026/27,David,636,Darío Osorio,16,
 2026/27,Henrik,84,Nathan Collins,1,4
 2026/27,Henrik,200,Maxence Lacroix,1,11
 2026/27,Henrik,208,Ismaïla Sarr,1,3
@@ -107,7 +109,7 @@ season,manager,element_id,player,event_in,event_out
 2026/27,Kriss,8,Riccardo Calafiori,1,
 2026/27,Kriss,15,Martin Ødegaard,1,
 2026/27,Kriss,26,Kai Havertz,1,
-2026/27,Kriss,31,Ezri Konsa Ngoyo,1,
+2026/27,Kriss,31,Ezri Konsa Ngoyo,1,16
 2026/27,Kriss,109,Bart Verbruggen,1,
 2026/27,Kriss,123,Jack Hinshelwood,1,5
 2026/27,Kriss,165,João Pedro Junqueira de Jesus,1,
@@ -128,13 +130,16 @@ season,manager,element_id,player,event_in,event_out
 2026/27,Kriss,5,Jurriën Timber,5,
 2026/27,Kriss,264,Oscar Bobb,5,7
 2026/27,Kriss,447,Sven Botman,6,11
-2026/27,Kriss,465,William Osula,6,
+2026/27,Kriss,465,William Osula,6,16
 2026/27,Kriss,400,Jérémy Doku,7,
 2026/27,Kriss,123,Jack Hinshelwood,8,12
 2026/27,Kriss,116,Lewis Dunk,11,14
-2026/27,Kriss,336,Noah Okafor,12,
+2026/27,Kriss,336,Noah Okafor,12,16
 2026/27,Kriss,499,Pedro Porro Sauceda,12,
 2026/27,Kriss,445,Malick Thiaw,14,
+2026/27,Kriss,70,Justin Kluivert,16,
+2026/27,Kriss,88,Michael Kayode,16,
+2026/27,Kriss,491,Igor Jesus Maciel da Cruz,16,
 2026/27,Morten,11,Cristhian Mosquera,1,8
 2026/27,Morten,40,Morgan Rogers,1,
 2026/27,Morten,110,Carl Rushworth,1,3
@@ -167,12 +172,13 @@ season,manager,element_id,player,event_in,event_out
 2026/27,Morten,455,Sandro Tonali,11,13
 2026/27,Morten,418,Harry Maguire,12,13
 2026/27,Morten,268,Josh King,13,15
-2026/27,Morten,460,Joe Willock,13,
+2026/27,Morten,460,Joe Willock,13,16
 2026/27,Morten,583,Pep Chavarría,13,
 2026/27,Morten,113,Ferdi Kadıoğlu,14,15
 2026/27,Morten,427,Bryan Mbeumo,14,
 2026/27,Morten,86,Keane Lewis-Potter,15,
 2026/27,Morten,469,Neco Williams,15,
+2026/27,Morten,211,Yéremy Pino Santos,16,
 2026/27,Seb,4,Gabriel dos Santos Magalhães,1,
 2026/27,Seb,79,Francisco Evanilson de Lima Barbosa,1,
 2026/27,Seb,140,Robert Lynch Sánchez,1,3
@@ -202,8 +208,9 @@ season,manager,element_id,player,event_in,event_out
 2026/27,Seb,6,William Saliba,12,
 2026/27,Seb,36,Ian Maatsen,12,
 2026/27,Seb,94,Kevin Schade,12,13
-2026/27,Seb,515,James Maddison,13,
+2026/27,Seb,515,James Maddison,13,16
 2026/27,Seb,271,Rodrigo Muniz Carvalho,14,
+2026/27,Seb,16,Noni Madueke,16,
 2026/27,Simon,61,Adrien Truffert,1,4
 2026/27,Simon,69,Alex Scott,1,10
 2026/27,Simon,106,Igor Thiago Nascimento Rodrigues,1,
