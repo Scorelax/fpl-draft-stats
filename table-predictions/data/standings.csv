@@ -1,8 +1,8 @@
 season,team_id,team_name,team_abbr,team_code,position,played,won,drawn,lost,gf,ga,gd,points
-2026/27,1,Arsenal,ARS,t3,1,15,10,4,1,25,12,13,34
+2026/27,1,Arsenal,ARS,t3,1,16,11,4,1,28,14,14,37
 2026/27,11,Manchester City,MCI,t43,2,16,9,4,3,32,21,11,31
-2026/27,10,Liverpool,LIV,t14,3,16,8,5,3,23,16,7,29
-2026/27,131,Brighton & Hove Albion,BHA,t36,4,15,8,3,4,28,11,17,27
+2026/27,131,Brighton & Hove Albion,BHA,t36,3,16,9,3,4,32,11,21,30
+2026/27,10,Liverpool,LIV,t14,4,16,8,5,3,23,16,7,29
 2026/27,9,Leeds United,LEE,t2,5,16,7,6,3,22,12,10,27
 2026/27,130,Brentford,BRE,t94,6,16,6,7,3,29,17,12,25
 2026/27,23,Newcastle United,NEW,t4,7,16,7,4,5,25,21,4,25
@@ -11,11 +11,11 @@ season,team_id,team_name,team_abbr,team_code,position,played,won,drawn,lost,gf,g
 2026/27,127,Bournemouth,BOU,t91,10,16,6,5,5,22,22,0,23
 2026/27,2,Aston Villa,AVL,t7,11,15,5,7,3,27,23,4,22
 2026/27,21,Tottenham Hotspur,TOT,t6,12,16,5,5,6,17,17,0,20
-2026/27,7,Everton,EVE,t11,13,15,4,6,5,17,21,-4,18
-2026/27,5,Coventry City,COV,t9,14,16,5,1,10,17,34,-17,16
-2026/27,15,Nottingham Forest,NFO,t17,15,15,3,6,6,15,20,-5,15
-2026/27,34,Fulham,FUL,t54,16,16,2,7,7,15,23,-8,13
-2026/27,29,Sunderland,SUN,t56,17,15,3,4,8,12,23,-11,13
-2026/27,8,Ipswich Town,IPS,t40,18,15,3,3,9,18,31,-13,12
-2026/27,12,Manchester United,MUN,t1,19,15,2,5,8,19,32,-13,11
-2026/27,6,Crystal Palace,CRY,t31,20,15,3,2,10,20,36,-16,11
+2026/27,15,Nottingham Forest,NFO,t17,13,16,4,6,6,17,21,-4,18
+2026/27,7,Everton,EVE,t11,14,16,4,6,6,18,23,-5,18
+2026/27,5,Coventry City,COV,t9,15,16,5,1,10,17,34,-17,16
+2026/27,29,Sunderland,SUN,t56,16,16,3,5,8,14,25,-11,14
+2026/27,34,Fulham,FUL,t54,17,16,2,7,7,15,23,-8,13
+2026/27,6,Crystal Palace,CRY,t31,18,16,3,3,10,22,38,-16,12
+2026/27,8,Ipswich Town,IPS,t40,19,16,3,3,10,18,35,-17,12
+2026/27,12,Manchester United,MUN,t1,20,16,2,5,9,21,35,-14,11
