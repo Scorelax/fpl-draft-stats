@@ -5,11 +5,11 @@ season,team_id,team_name,team_abbr,team_code,position,played,won,drawn,lost,gf,g
 2026/27,10,Liverpool,LIV,t14,4,16,8,5,3,23,16,7,29
 2026/27,9,Leeds United,LEE,t2,5,16,7,6,3,22,12,10,27
 2026/27,130,Brentford,BRE,t94,6,16,6,7,3,29,17,12,25
-2026/27,23,Newcastle United,NEW,t4,7,16,7,4,5,25,21,4,25
-2026/27,41,Hull City,HUL,t88,8,16,6,6,4,22,16,6,24
-2026/27,4,Chelsea,CHE,t8,9,15,7,2,6,30,27,3,23
-2026/27,127,Bournemouth,BOU,t91,10,16,6,5,5,22,22,0,23
-2026/27,2,Aston Villa,AVL,t7,11,15,5,7,3,27,23,4,22
+2026/27,2,Aston Villa,AVL,t7,7,16,6,7,3,29,23,6,25
+2026/27,23,Newcastle United,NEW,t4,8,16,7,4,5,25,21,4,25
+2026/27,41,Hull City,HUL,t88,9,16,6,6,4,22,16,6,24
+2026/27,4,Chelsea,CHE,t8,10,16,7,2,7,30,29,1,23
+2026/27,127,Bournemouth,BOU,t91,11,16,6,5,5,22,22,0,23
 2026/27,21,Tottenham Hotspur,TOT,t6,12,16,5,5,6,17,17,0,20
 2026/27,15,Nottingham Forest,NFO,t17,13,16,4,6,6,17,21,-4,18
 2026/27,7,Everton,EVE,t11,14,16,4,6,6,18,23,-5,18
