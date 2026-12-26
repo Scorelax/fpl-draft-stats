@@ -1,35 +1,35 @@
-season,match_id,home_team,home_team_id,home_abbr,away_team,away_team_id,away_abbr,kickoff,home_score,away_score,home_difficulty,away_difficulty
-2025/26,124968,Nottingham Forest,15,NFO,Manchester City,11,MCI,"Sat 27 Dec 2025, 12:30 GMT",1,2,,
-2025/26,124961,Arsenal,1,ARS,Brighton & Hove Albion,131,BHA,"Sat 27 Dec 2025, 15:00 GMT",2,1,,
-2025/26,124962,Brentford,130,BRE,Bournemouth,127,BOU,"Sat 27 Dec 2025, 15:00 GMT",4,1,,
-2025/26,124963,Burnley,43,BUR,Everton,7,EVE,"Sat 27 Dec 2025, 15:00 GMT",0,0,,
-2025/26,124966,Liverpool,10,LIV,Wolverhampton Wanderers,38,WOL,"Sat 27 Dec 2025, 15:00 GMT",2,1,,
-2025/26,124970,West Ham United,25,WHU,Fulham,34,FUL,"Sat 27 Dec 2025, 15:00 GMT",0,1,,
-2025/26,124964,Chelsea,4,CHE,Aston Villa,2,AVL,"Sat 27 Dec 2025, 17:30 GMT",1,2,,
-2024/25,2024_MCI_EVE,Manchester City,11,MCI,Everton,7,EVE,"Thu 26 Dec 2024, 12:30 GMT",1,1,,
-2024/25,2024_BOU_CRY,Bournemouth,127,BOU,Crystal Palace,6,CRY,"Thu 26 Dec 2024, 15:00 GMT",0,0,,
-2024/25,2024_CHE_FUL,Chelsea,4,CHE,Fulham,34,FUL,"Thu 26 Dec 2024, 15:00 GMT",1,2,,
-2024/25,2024_NEW_AVL,Newcastle United,23,NEW,Aston Villa,2,AVL,"Thu 26 Dec 2024, 15:00 GMT",3,0,,
-2024/25,2024_NFO_TOT,Nottingham Forest,15,NFO,Tottenham Hotspur,21,TOT,"Thu 26 Dec 2024, 15:00 GMT",1,0,,
-2024/25,2024_SOU_WHU,Southampton,20,SOU,West Ham United,25,WHU,"Thu 26 Dec 2024, 15:00 GMT",0,1,,
-2024/25,2024_WOL_MUN,Wolverhampton Wanderers,38,WOL,Manchester United,12,MUN,"Thu 26 Dec 2024, 17:30 GMT",2,0,,
-2024/25,2024_LIV_LEI,Liverpool,10,LIV,Leicester City,26,LEI,"Thu 26 Dec 2024, 20:00 GMT",3,1,,
-2023/24,2023_NEW_NFO,Newcastle United,23,NEW,Nottingham Forest,15,NFO,"Tue 26 Dec 2023, 15:00 GMT",1,3,,
-2023/24,2023_BOU_FUL,Bournemouth,127,BOU,Fulham,34,FUL,"Tue 26 Dec 2023, 15:00 GMT",3,0,,
-2023/24,2023_SHU_LUT,Sheffield United,18,SHU,Luton Town,163,LUT,"Tue 26 Dec 2023, 15:00 GMT",2,3,,
-2023/24,2023_BUR_LIV,Burnley,43,BUR,Liverpool,10,LIV,"Tue 26 Dec 2023, 15:00 GMT",0,2,,
-2023/24,2023_MUN_AVL,Manchester United,12,MUN,Aston Villa,2,AVL,"Tue 26 Dec 2023, 15:00 GMT",3,2,,
-2022/23,2022_BRE_TOT,Brentford,130,BRE,Tottenham Hotspur,21,TOT,"Mon 26 Dec 2022, 15:00 GMT",2,2,,
-2022/23,2022_CRY_FUL,Crystal Palace,6,CRY,Fulham,34,FUL,"Mon 26 Dec 2022, 15:00 GMT",0,3,,
-2022/23,2022_EVE_WOL,Everton,7,EVE,Wolverhampton Wanderers,38,WOL,"Mon 26 Dec 2022, 15:00 GMT",1,2,,
-2022/23,2022_LEI_NEW,Leicester City,26,LEI,Newcastle United,23,NEW,"Mon 26 Dec 2022, 15:00 GMT",0,3,,
-2022/23,2022_SOU_BHA,Southampton,20,SOU,Brighton & Hove Albion,131,BHA,"Mon 26 Dec 2022, 15:00 GMT",1,3,,
-2022/23,2022_AVL_LIV,Aston Villa,2,AVL,Liverpool,10,LIV,"Mon 26 Dec 2022, 15:00 GMT",1,3,,
-2022/23,2022_ARS_WHU,Arsenal,1,ARS,West Ham United,25,WHU,"Mon 26 Dec 2022, 15:00 GMT",3,1,,
-2026/27,129083,Aston Villa,2,AVL,Leeds United,9,LEE,"Sat 26 Dec 2026, 12:30 GMT",2,0,3,3
-2026/27,129086,Everton,7,EVE,Sunderland,29,SUN,"Sat 26 Dec 2026, 15:00 GMT",0,1,2,3
-2026/27,129087,Fulham,34,FUL,Brighton & Hove Albion,131,BHA,"Sat 26 Dec 2026, 15:00 GMT",0,2,4,2
-2026/27,129089,Ipswich Town,8,IPS,Brentford,130,BRE,"Sat 26 Dec 2026, 15:00 GMT",0,0,3,2
-2026/27,129092,Tottenham Hotspur,21,TOT,Bournemouth,127,BOU,"Sat 26 Dec 2026, 15:00 GMT",1,0,3,3
-2026/27,129088,Hull City,41,HUL,Liverpool,10,LIV,"Sat 26 Dec 2026, 17:30 GMT",,,4,3
-2026/27,129091,Newcastle United,23,NEW,Manchester City,11,MCI,"Sat 26 Dec 2026, 20:00 GMT",,,4,3
+season,match_id,home_team,home_team_id,home_abbr,away_team,away_team_id,away_abbr,kickoff,home_score,away_score,home_difficulty,away_difficulty,shots,passes
+2025/26,124968,Nottingham Forest,15,NFO,Manchester City,11,MCI,"Sat 27 Dec 2025, 12:30 GMT",1,2,,,,
+2025/26,124961,Arsenal,1,ARS,Brighton & Hove Albion,131,BHA,"Sat 27 Dec 2025, 15:00 GMT",2,1,,,,
+2025/26,124962,Brentford,130,BRE,Bournemouth,127,BOU,"Sat 27 Dec 2025, 15:00 GMT",4,1,,,,
+2025/26,124963,Burnley,43,BUR,Everton,7,EVE,"Sat 27 Dec 2025, 15:00 GMT",0,0,,,,
+2025/26,124966,Liverpool,10,LIV,Wolverhampton Wanderers,38,WOL,"Sat 27 Dec 2025, 15:00 GMT",2,1,,,,
+2025/26,124970,West Ham United,25,WHU,Fulham,34,FUL,"Sat 27 Dec 2025, 15:00 GMT",0,1,,,,
+2025/26,124964,Chelsea,4,CHE,Aston Villa,2,AVL,"Sat 27 Dec 2025, 17:30 GMT",1,2,,,,
+2024/25,2024_MCI_EVE,Manchester City,11,MCI,Everton,7,EVE,"Thu 26 Dec 2024, 12:30 GMT",1,1,,,,
+2024/25,2024_BOU_CRY,Bournemouth,127,BOU,Crystal Palace,6,CRY,"Thu 26 Dec 2024, 15:00 GMT",0,0,,,,
+2024/25,2024_CHE_FUL,Chelsea,4,CHE,Fulham,34,FUL,"Thu 26 Dec 2024, 15:00 GMT",1,2,,,,
+2024/25,2024_NEW_AVL,Newcastle United,23,NEW,Aston Villa,2,AVL,"Thu 26 Dec 2024, 15:00 GMT",3,0,,,,
+2024/25,2024_NFO_TOT,Nottingham Forest,15,NFO,Tottenham Hotspur,21,TOT,"Thu 26 Dec 2024, 15:00 GMT",1,0,,,,
+2024/25,2024_SOU_WHU,Southampton,20,SOU,West Ham United,25,WHU,"Thu 26 Dec 2024, 15:00 GMT",0,1,,,,
+2024/25,2024_WOL_MUN,Wolverhampton Wanderers,38,WOL,Manchester United,12,MUN,"Thu 26 Dec 2024, 17:30 GMT",2,0,,,,
+2024/25,2024_LIV_LEI,Liverpool,10,LIV,Leicester City,26,LEI,"Thu 26 Dec 2024, 20:00 GMT",3,1,,,,
+2023/24,2023_NEW_NFO,Newcastle United,23,NEW,Nottingham Forest,15,NFO,"Tue 26 Dec 2023, 15:00 GMT",1,3,,,,
+2023/24,2023_BOU_FUL,Bournemouth,127,BOU,Fulham,34,FUL,"Tue 26 Dec 2023, 15:00 GMT",3,0,,,,
+2023/24,2023_SHU_LUT,Sheffield United,18,SHU,Luton Town,163,LUT,"Tue 26 Dec 2023, 15:00 GMT",2,3,,,,
+2023/24,2023_BUR_LIV,Burnley,43,BUR,Liverpool,10,LIV,"Tue 26 Dec 2023, 15:00 GMT",0,2,,,,
+2023/24,2023_MUN_AVL,Manchester United,12,MUN,Aston Villa,2,AVL,"Tue 26 Dec 2023, 15:00 GMT",3,2,,,,
+2022/23,2022_BRE_TOT,Brentford,130,BRE,Tottenham Hotspur,21,TOT,"Mon 26 Dec 2022, 15:00 GMT",2,2,,,,
+2022/23,2022_CRY_FUL,Crystal Palace,6,CRY,Fulham,34,FUL,"Mon 26 Dec 2022, 15:00 GMT",0,3,,,,
+2022/23,2022_EVE_WOL,Everton,7,EVE,Wolverhampton Wanderers,38,WOL,"Mon 26 Dec 2022, 15:00 GMT",1,2,,,,
+2022/23,2022_LEI_NEW,Leicester City,26,LEI,Newcastle United,23,NEW,"Mon 26 Dec 2022, 15:00 GMT",0,3,,,,
+2022/23,2022_SOU_BHA,Southampton,20,SOU,Brighton & Hove Albion,131,BHA,"Mon 26 Dec 2022, 15:00 GMT",1,3,,,,
+2022/23,2022_AVL_LIV,Aston Villa,2,AVL,Liverpool,10,LIV,"Mon 26 Dec 2022, 15:00 GMT",1,3,,,,
+2022/23,2022_ARS_WHU,Arsenal,1,ARS,West Ham United,25,WHU,"Mon 26 Dec 2022, 15:00 GMT",3,1,,,,
+2026/27,129083,Aston Villa,2,AVL,Leeds United,9,LEE,"Sat 26 Dec 2026, 12:30 GMT",2,0,3,3,28,964
+2026/27,129086,Everton,7,EVE,Sunderland,29,SUN,"Sat 26 Dec 2026, 15:00 GMT",0,1,2,3,20,604
+2026/27,129087,Fulham,34,FUL,Brighton & Hove Albion,131,BHA,"Sat 26 Dec 2026, 15:00 GMT",0,3,4,2,18,708
+2026/27,129089,Ipswich Town,8,IPS,Brentford,130,BRE,"Sat 26 Dec 2026, 15:00 GMT",0,0,3,2,16,562
+2026/27,129092,Tottenham Hotspur,21,TOT,Bournemouth,127,BOU,"Sat 26 Dec 2026, 15:00 GMT",1,0,3,3,16,642
+2026/27,129088,Hull City,41,HUL,Liverpool,10,LIV,"Sat 26 Dec 2026, 17:30 GMT",,,4,3,,
+2026/27,129091,Newcastle United,23,NEW,Manchester City,11,MCI,"Sat 26 Dec 2026, 20:00 GMT",,,4,3,,
