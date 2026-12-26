@@ -55,7 +55,7 @@ season,category_id,ref_id,answer
 2022/23,kamp_flest_kort,,2022_EVE_WOL
 2022/23,clean_sheets,,2
 2026/27,kamper,129083,2-0
-2026/27,gule_kort,,4
+2026/27,gule_kort,,5
 2026/27,rode_kort,,0
 2026/27,straffer,,0
 2026/27,lag_flest_gule,,Aston Villa
@@ -68,4 +68,4 @@ season,category_id,ref_id,answer
 2026/27,kamp_flest_pasninger,,129083
 2026/27,hoyeste_ballbesittelse,,59
 2026/27,spiller_mest_fpl,,166
-2026/27,keeper_flest_saves,,597|385
+2026/27,keeper_flest_saves,,385
