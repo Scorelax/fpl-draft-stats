@@ -1,13 +1,13 @@
 {
   "season": "2026/27",
-  "updated_at": "2026-12-26T13:57:03Z",
+  "updated_at": "2026-12-26T14:07:06Z",
   "matches_total": 7,
   "matches_finished": 0,
   "final": false,
   "matches": {
     "129083": {
       "status": "L",
-      "clock": "67'00"
+      "clock": "78'00"
     },
     "129086": {
       "status": "U",
