@@ -64,7 +64,7 @@
     color:var(--mint);border:1px solid rgba(72,230,194,.35);border-radius:100px;padding:2px 9px}
   .tag.number{color:var(--gold);border-color:rgba(255,201,77,.35)}
   .tag.squad{color:var(--magenta);border-color:rgba(255,46,126,.35)}
-  .pts{font-size:11px;font-weight:800;margin-left:5px}
+  .pts{font-size:11px;font-weight:800;margin-left:5px;white-space:nowrap}
   .tag.live{color:#ff6b6b;border-color:rgba(255,107,107,.45);margin-left:5px}
   td.res{font-weight:700;color:var(--gold)}
   .cnt{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap}
@@ -515,13 +515,29 @@ function scoreMatch(pred,actual){
       }};
     });
 
-    // the bets on a match's shots/passes also show that match's running count
-    const STAT_BY_CAT={kamp_flest_skudd:"shots",kamp_flest_pasninger:"passes"};
-    const matchCount=(id,stat)=>{
-      const m=seasonMatches.find(x=>x.match_id===id);
-      if(m&&m[stat])return` <span class="cnt">${esc(m[stat])} ${stat}</span>`;
-      const st=seasonLive&&seasonLive.matches[id];
-      return st&&st.status==="U"?` <span class="cnt">not started</span>`:"";
+    // the "most ..." bets also show the running count behind each answer
+    const matchOf=id=>seasonMatches.find(m=>m.match_id===id);
+    const teamMatch=t=>seasonMatches.find(m=>m.home_team===t||m.away_team===t);
+    const ofTeam=(t,home,away)=>{const m=teamMatch(t);return m?(m.home_team===t?m[home]:m[away]):"";};
+    const playerMatch=id=>{const p=seasonPlayers.find(x=>x.element_id===id);return p&&seasonMatches.find(m=>m.home_abbr===p.team||m.away_abbr===p.team);};
+    const fplRow=id=>seasonPoints.find(p=>p.element_id===id)||{};
+    const COUNTS={   // category -> [the answer's match, its count, unit, unit for 1]
+      lag_flest_gule:[teamMatch,t=>ofTeam(t,"home_yellow","away_yellow"),"yellows","yellow"],
+      kamp_flest_kort:[matchOf,id=>matchOf(id)?.cards,"cards","card"],
+      lag_flest_scoringer:[teamMatch,t=>ofTeam(t,"home_score","away_score"),"goals","goal"],
+      kamp_flest_scoringer:[matchOf,id=>{const m=matchOf(id);return m&&m.home_score!==""&&m.away_score!==""?+m.home_score+ +m.away_score:"";},"goals","goal"],
+      spiller_mest_fpl:[playerMatch,id=>fplRow(id).points,"FPL pts","FPL pt"],
+      keeper_flest_saves:[playerMatch,id=>fplRow(id).saves,"saves","save"],
+      kamp_flest_skudd:[matchOf,id=>matchOf(id)?.shots,"shots","shot"],
+      kamp_flest_pasninger:[matchOf,id=>matchOf(id)?.passes,"passes","pass"],
+    };
+    const countOf=(catId,a)=>{
+      if(!COUNTS[catId])return"";
+      const[findMatch,value,many,one]=COUNTS[catId],m=findMatch(a);
+      const st=m&&seasonLive&&seasonLive.matches[m.match_id];
+      if(st&&st.status==="U")return` <span class="cnt">not started</span>`;
+      const v=value(a);
+      return v===undefined||v===""?"":` <span class="cnt">${esc(v)} ${+v===1?one:many}</span>`;
     };
 
     const otherCats=categories.filter(c=>c.id!=="kamper"&&c.id!=="fpl_score"&&inSeason(c,season));
@@ -529,9 +545,8 @@ function scoreMatch(pred,actual){
       const actual=resultRow(c.id);
       const pts=+c.points;
       const answers=actual&&actual.answer?actual.answer.split("|"):[];
-      const stat=STAT_BY_CAT[c.id];
-      const fmt=a=>c.type==="match_pick"?matchLabel(a)+(stat?matchCount(a,stat):""):c.type==="player_pick"?playerLabel(a):c.type==="team_pick"?teamLabel(a):esc(a);
-      return{id:c.id,label:c.label_en,stat,result:answers.map(fmt).join(" / "),cell:n=>{
+      const fmt=a=>(c.type==="match_pick"?matchLabel(a):c.type==="player_pick"?playerLabel(a):c.type==="team_pick"?teamLabel(a):esc(a))+countOf(c.id,a);
+      return{id:c.id,label:c.label_en,result:answers.map(fmt).join(" / "),cell:n=>{
         const sub=find(byPlayer[n],c.id);
         if(!sub)return{text:"–",pts:null};
         const text=fmt(sub.answer);
@@ -612,7 +627,7 @@ function scoreMatch(pred,actual){
     const breakdownRows=allLines.map(l=>{
       const cells=names.map(n=>{
         const c=l.cell(n);
-        const badge=c.pts===null?"":` <span class="pts ${c.pts>0?'win':'zero'}">${c.pts>0?'+':''}${c.pts}${l.stat?" pts":""}</span>`;
+        const badge=c.pts===null?"":` <span class="pts ${c.pts>0?'win':'zero'}">${c.pts>0?'+':''}${c.pts} pts</span>`;
         return `<td>${c.text}${badge}</td>`;
       }).join("");
       return `<tr><td>${l.label}</td><td class="res">${l.result||"–"}</td>${cells}</tr>`;
@@ -644,7 +659,7 @@ function scoreMatch(pred,actual){
       <div class="bhead"><span>${l.label}</span><span class="bres">${l.result||"–"}</span></div>
       <div class="bgrid">${names.map(n=>{
         const c=l.cell(n);
-        const badge=c.pts===null?"":` <span class="pts ${c.pts>0?'win':'zero'}">${c.pts>0?'+':''}${c.pts}${l.stat?" pts":""}</span>`;
+        const badge=c.pts===null?"":` <span class="pts ${c.pts>0?'win':'zero'}">${c.pts>0?'+':''}${c.pts} pts</span>`;
         return `<div><div class="bname">${esc(n)}</div><div class="bans">${c.text}${badge}</div></div>`;
       }).join("")}</div></div>`).join("");
 

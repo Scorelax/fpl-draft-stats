@@ -130,7 +130,7 @@ One row per **answer**, not per submission — a "long" format so adding a categ
 
 `results.csv`: `season, category_id, ref_id, answer` - one row per match (`category_id=kamper`, `ref_id=<match_id>`, `answer="H-A"`) plus one row per other category except `fpl_score` (`ref_id` blank), in the exact same `answer` format submissions use (a team/club name, a `match_id`, an `element_id`) so they compare equal. Currently filled in **by hand** after Boxing Day - no automated pipeline yet (see Status).
 
-`player-points.csv`: `season, element_id, points` - one row per eligible player with the FPL points they actually earned that day. Only needed for `fpl_score`; also currently manual.
+`player-points.csv`: `season, element_id, points, saves` - one row per eligible player with the FPL points they actually earned that day. Only needed for `fpl_score`; also currently manual.
 
 ## `data/matches.csv` and `data/eligible-players.csv`
 
@@ -219,7 +219,7 @@ The archive job needs no change: it runs every morning Dec 27-31 and only closes
 
 ## Live results
 
-`scripts/fetch_match_results.py` fills in `results.csv` (every category except `var_omgjoringer`), `player-points.csv`, the scores and each match's `shots` and `passes` (both teams together, shown next to those two bets on the site) in `matches.csv`, and `live.json`. Each run recomputes everything from scratch for the season in `current-season.txt` and overwrites the rows it owns, so a provisional mid-match value is simply replaced by the next run's. Only matches that have kicked off count; before the first kickoff it changes nothing. 
+`scripts/fetch_match_results.py` fills in `results.csv` (every category except `var_omgjoringer`), `player-points.csv`, the scores and each match's `shots`, `passes`, `cards` (both teams together) and `home_yellow`/`away_yellow` in `matches.csv`, and `live.json`. Those counts, and the goalkeepers' `saves` in `player-points.csv`, are what the site shows next to the "most ..." bets; the scoring doesn't use them. Each run recomputes everything from scratch for the season in `current-season.txt` and overwrites the rows it owns, so a provisional mid-match value is simply replaced by the next run's. Only matches that have kicked off count; before the first kickoff it changes nothing. 
 
 **Cron on the home Pi** runs it every 10 minutes on the day, through `scripts/live_results.sh`, which also commits and pushes. GitHub's own schedule did this job at first, but on Dec 26 2026 it never started. The crontab lines (Oslo time, 12:07-00:57, i.e. 11:07-23:57 UTC - the countdown on Overview assumes these times):
 

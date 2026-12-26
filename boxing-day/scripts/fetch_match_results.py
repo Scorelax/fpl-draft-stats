@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fill in a season's results live: data/results.csv, data/player-points.csv,
-the scores, shots and passes in data/matches.csv, and data/live.json - safe to re-run as often
+the scores, shots, passes and cards in data/matches.csv, and data/live.json - safe to re-run as often
 as you like, before, during and after the matches.
 
 Every run recomputes everything from scratch from the two public APIs and
@@ -303,7 +303,8 @@ def main():
                  for p in live_players if p["position"] == "GKP"}
         results.append({"season": season, "category_id": "spiller_mest_fpl", "ref_id": "", "answer": leaders(pts)})
         results.append({"season": season, "category_id": "keeper_flest_saves", "ref_id": "", "answer": leaders(saves)})
-        point_rows = [{"season": season, "element_id": p["element_id"], "points": pts.get(p["element_id"], 0)}
+        point_rows = [{"season": season, "element_id": p["element_id"], "points": pts.get(p["element_id"], 0),
+                       "saves": saves.get(p["element_id"], "")}   # goalkeepers whose match has kicked off
                       for p in players]
         print(f"FPL: GW{gw}, points for {len(live_players)} players from clubs that have kicked off"
               f" - {'all finished in FPL, bonus in' if fpl_done else 'not all finished in FPL yet'}.")
@@ -329,19 +330,24 @@ def main():
 
     if point_rows is not None:
         header, rows = read_csv(DATA / "player-points.csv")
+        if "saves" not in header:
+            header = header + ["saves"]
         write_csv(DATA / "player-points.csv", header,
                   replace_season_rows(rows, season, lambda r: False, point_rows))
 
     by_id = {m["id"]: m for m in played}
-    # each match's shots and passes (both teams): shown next to the "most
-    # shots" / "most passes" bets on the site, not scored from here
-    match_header = match_header + [c for c in ("shots", "passes") if c not in match_header]
+    # each match's counts: shown next to the "most ..." bets on the site, not
+    # scored from here. shots, passes and cards (yellow + red) are both teams'
+    counts = ("shots", "passes", "home_yellow", "away_yellow", "cards")
+    match_header = match_header + [c for c in counts if c not in match_header]
     for r in all_match_rows:
-        r.setdefault("shots", "")
-        r.setdefault("passes", "")
+        for c in counts:
+            r.setdefault(c, "")
         if r["season"] == season and r["match_id"] in by_id:
             r["home_score"], r["away_score"] = by_id[r["match_id"]]["home_goals"], by_id[r["match_id"]]["away_goals"]
-            r["shots"], r["passes"] = int(by_id[r["match_id"]]["shots"]), int(by_id[r["match_id"]]["passes"])
+            m = by_id[r["match_id"]]
+            for c in counts:
+                r[c] = int(m["home_yellow"] + m["away_yellow"] + m["red"] if c == "cards" else m[c])
     write_csv(DATA / "matches.csv", match_header, all_match_rows)
 
     # every match over, by both sources (no FPL data for a past season: the feed alone)
