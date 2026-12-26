@@ -121,7 +121,7 @@ The daily run happens via **cron on the home Pi**, not GitHub Actions — GitHub
 
 `.github/workflows/fpl-update-matches.yml` no longer runs on a schedule — it's kept as a manual `workflow_dispatch` fallback only, so it can't race the Pi's cron and double-commit.
 
-The Pi also fetches Boxing Day's fixtures on Dec 25 and runs its live results on Dec 26, from a separate clone (`~/boxing-day-live`) - see "The Pi's cron" and "Live results" in [`boxing-day/README.md`](boxing-day/README.md).
+The Pi also fetches Boxing Day's fixtures on Dec 25, runs its live results on Dec 26 and closes the season on Dec 27-31, from a separate clone (`~/boxing-day-live`) - see "The Pi's cron" and "Live results" in [`boxing-day/README.md`](boxing-day/README.md).
 
 To run either by hand instead:
 ```bash

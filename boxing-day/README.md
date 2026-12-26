@@ -24,6 +24,7 @@ scripts/
   fetch_boxing_day.py           the Dec-25 job - see below
   process_submission.py         validates + records a submission from the site's form - see below
   fetch_match_results.py        fills in results/player points live, every 10 min on the day - see below
+  close_season.sh               what the Pi's cron runs Dec 27-31: archive_season.py, then commit + push
   fetch_fixtures.sh             what the Pi's cron runs on Dec 25 + Dec 26 morning: fetch_boxing_day.py, then commit + push
   live_results.sh               what the Pi's cron runs on the day: fetch_match_results.py, then commit + push
   archive_season.py             the closing job - see below
@@ -32,7 +33,7 @@ scripts/
     boxing-day-fetch-boxing-day.yml       manual fallback for the Pi's fixtures + players runs
     submissions.yml                       records a submission from the form (shared with Table Predictions)
     boxing-day-live-results.yml           manual fallback for the Pi's live run on Dec 26
-    boxing-day-archive-season.yml         runs archive_season.py, 09:00 UTC Dec 27-31 (closes once all matches are done)
+    boxing-day-archive-season.yml         manual fallback for the Pi's closing run, Dec 27-31
 ```
 
 ## The yearly cycle
@@ -196,14 +197,15 @@ FPL's own API (`draft.premierleague.com/api/bootstrap-static`, same one used by 
 
 ## The Pi's cron
 
-The home Pi opens the round and keeps it updated, since GitHub's scheduled jobs can start hours late or not at all. The fixtures lines in its crontab (Oslo time, so 06:00 UTC on Dec 25 and 09:05 UTC on Dec 26; the live-results lines are under "Live results"):
+The home Pi opens the round, keeps it updated and closes it, since GitHub's scheduled jobs can start hours late or not at all. The fixtures and closing lines in its crontab (Oslo time, so 06:00 UTC on Dec 25, 09:05 UTC on Dec 26 and 09:00 UTC on Dec 27-31; the live-results lines are under "Live results"):
 
 ```
 0 7 25 12 * LIVE_CLONE=1 flock -w 300 /tmp/boxing-day-live.lock /home/scorelax/boxing-day-live/boxing-day/scripts/fetch_fixtures.sh >> /home/scorelax/logs/fpl/boxing-day-fetch.log 2>&1
 5 10 26 12 * LIVE_CLONE=1 flock -w 300 /tmp/boxing-day-live.lock /home/scorelax/boxing-day-live/boxing-day/scripts/fetch_fixtures.sh players >> /home/scorelax/logs/fpl/boxing-day-fetch.log 2>&1
+0 10 27-31 12 * LIVE_CLONE=1 flock -w 300 /tmp/boxing-day-live.lock /home/scorelax/boxing-day-live/boxing-day/scripts/close_season.sh >> /home/scorelax/logs/fpl/boxing-day-close.log 2>&1
 ```
 
-`scripts/fetch_fixtures.sh` keeps retrying for about an hour if something fails. If the Pi is down, run "Fetch Boxing Day fixtures + eligible players" from the Actions tab; tick "Only refresh the players' points and injuries" for the Dec 26 run, otherwise leave it off. The closing job (`boxing-day-archive-season.yml`) still runs on GitHub's schedule: it has five days to try, so a delay there doesn't matter.
+`scripts/fetch_fixtures.sh` keeps retrying for about an hour if something fails. If the Pi is down, run "Fetch Boxing Day fixtures + eligible players" from the Actions tab; tick "Only refresh the players' points and injuries" for the Dec 26 run, otherwise leave it off. The closing job's fallback there is "Archive the Boxing Day season".
 
 ## Changing the date
 
@@ -211,7 +213,7 @@ The round is always December 26th's matches - nothing switches to another day by
 
 1. `ROUND_DATE` in `scripts/fetch_boxing_day.py` (`"MM-DD"`).
 2. The submission deadline - it's hardcoded to 12:30 UTC on the 26th in three places: `DEADLINE_MONTH, DEADLINE_DAY, ...` in `scripts/process_submission.py`, `Date.UTC(calYear,11,26,12,30)` and the "on Boxing Day (26th)" text in `index.html`'s Edit form tab.
-3. The days in all four Boxing Day lines of the Pi's crontab (see "The Pi's cron" above and "Live results" below).
+3. The days in the Pi's fixtures and live-results crontab lines (see "The Pi's cron" above and "Live results" below).
 
 The archive job needs no change: it runs every morning Dec 27-31 and only closes the cycle once every match has finished.
 

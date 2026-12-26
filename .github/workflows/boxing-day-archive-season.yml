@@ -1,9 +1,9 @@
 name: Archive the Boxing Day season
 
+# Manual fallback only. The home Pi's cron runs this every morning Dec 27-31
+# (boxing-day/scripts/close_season.sh).
 on:
-  schedule:
-    - cron: "0 9 27-31 12 *"   # 09:00 UTC Dec 27-31 - closes the cycle the first morning after every match has finished
-  workflow_dispatch:          # manual runs from the Actions tab, e.g. for testing
+  workflow_dispatch:          # run from the Actions tab, e.g. if the Pi is down
 
 permissions:
   contents: write
