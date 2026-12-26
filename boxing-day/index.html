@@ -708,7 +708,7 @@ function scoreMatch(pred,actual){
   document.getElementById("panel-overview").innerHTML=`<div class="utimer" id="uTimer" hidden></div>`+renderSeasonHTML(computeSeasonScoring(currentSeason));
 
   // ---- countdown to the next stats update ----
-  // The times boxing-day-live-results.yml runs (UTC): every 10 minutes from 11:07
+  // The times the Pi's cron runs live_results.sh (UTC): every 10 minutes from 11:07
   // to 23:57 on Dec 26 - keep the two in step. Stops once the result is final.
   (function updateTimer(){
     if(!currentSeason||!currentMatches.length)return;
@@ -737,7 +737,7 @@ function scoreMatch(pred,actual){
         clearInterval(timer);return;
       }
       const last=[...useful].reverse().find(t=>t<=now),next=useful.find(t=>t>now);
-      // a run is due and its stats aren't on screen yet: GitHub is (probably) on it
+      // a run is due and its stats aren't on screen yet: the Pi is (probably) on it
       const updating=last&&last>shownAt&&now-last<8*60e3;
       if(updating){
         el.innerHTML=`<span class="pulse"></span><span class="msg">Updating the stats now… usually takes a few minutes</span>`;

@@ -24,12 +24,13 @@ scripts/
   fetch_boxing_day.py           the Dec-25 job - see below
   process_submission.py         validates + records a submission from the site's form - see below
   fetch_match_results.py        fills in results/player points live, every 10 min on the day - see below
+  live_results.sh               what the Pi's cron runs on the day: fetch_match_results.py, then commit + push
   archive_season.py             the closing job - see below
 ../.github/   (the repo root's - GitHub only reads these from there)
   workflows/
     boxing-day-fetch-boxing-day.yml       runs fetch_boxing_day.py, 06:00 UTC Dec 25; players only 09:05 UTC Dec 26
     submissions.yml                       records a submission from the form (shared with Table Predictions)
-    boxing-day-live-results.yml           runs fetch_match_results.py every 10 min on Dec 26
+    boxing-day-live-results.yml           manual fallback for the Pi's live run on Dec 26
     boxing-day-archive-season.yml         runs archive_season.py, 09:00 UTC Dec 27-31 (closes once all matches are done)
 ```
 
@@ -198,13 +199,22 @@ The round is always December 26th's matches - nothing switches to another day by
 
 1. `ROUND_DATE` in `scripts/fetch_boxing_day.py` (`"MM-DD"`).
 2. The submission deadline - it's hardcoded to 12:30 UTC on the 26th in three places: `DEADLINE_MONTH, DEADLINE_DAY, ...` in `scripts/process_submission.py`, `Date.UTC(calYear,11,26,12,30)` and the "on Boxing Day (26th)" text in `index.html`'s Edit form tab.
-3. The day in both `cron` lines of `.github/workflows/boxing-day-live-results.yml` (the repo root's).
+3. The days in both Boxing Day lines of the Pi's crontab (see "Live results" below).
 
 The archive job needs no change: it runs every morning Dec 27-31 and only closes the cycle once every match has finished.
 
 ## Live results
 
-`scripts/fetch_match_results.py` fills in `results.csv` (every category except `var_omgjoringer`), `player-points.csv`, the scores in `matches.csv`, and `live.json`. Each run recomputes everything from scratch for the season in `current-season.txt` and overwrites the rows it owns, so a provisional mid-match value is simply replaced by the next run's. Only matches that have kicked off count; before the first kickoff it changes nothing. `.github/workflows/boxing-day-live-results.yml` runs it every 10 minutes on the day; run it from the Actions tab to refresh on demand. GitHub's scheduled runs can be late on quiet repos - if that ever matters, the Pi (which already has a deploy key for this repo) could run the same script from cron instead.
+`scripts/fetch_match_results.py` fills in `results.csv` (every category except `var_omgjoringer`), `player-points.csv`, the scores in `matches.csv`, and `live.json`. Each run recomputes everything from scratch for the season in `current-season.txt` and overwrites the rows it owns, so a provisional mid-match value is simply replaced by the next run's. Only matches that have kicked off count; before the first kickoff it changes nothing. 
+
+**Cron on the home Pi** runs it every 10 minutes on the day, through `scripts/live_results.sh`, which also commits and pushes. GitHub's own schedule did this job at first, but on Dec 26 2026 it never started. The crontab lines (Oslo time, 12:07-00:57, i.e. 11:07-23:57 UTC - the countdown on Overview assumes these times):
+
+```
+7-59/10 12-23 26 12 * LIVE_CLONE=1 flock -n /tmp/boxing-day-live.lock /home/scorelax/boxing-day-live/boxing-day/scripts/live_results.sh >> /home/scorelax/logs/fpl/boxing-day-live.log 2>&1
+7-59/10 0 27 12 * LIVE_CLONE=1 flock -n /tmp/boxing-day-live.lock /home/scorelax/boxing-day-live/boxing-day/scripts/live_results.sh >> /home/scorelax/logs/fpl/boxing-day-live.log 2>&1
+```
+
+It has its own clone, `~/boxing-day-live`, separate from the one the daily FPL update uses, because every run resets the clone to what's on GitHub. The log is `~/logs/fpl/boxing-day-live.log`. If the Pi is down, run "Boxing Day live results" from the Actions tab (`.github/workflows/boxing-day-live-results.yml`, manual only).
 
 Definitions, all verified against the hand-recorded `2025/26` results (all 19 recorded values reproduced exactly):
 - **Cards** come from Opta's per-team match stats (`total_yel_card`, `total_red_card`), which count **players only** - the events feed also carries cards shown to managers/staff (no `personId`), and those don't count; that's also how `2025/26` was recorded (27, where the events feed says 29). A second yellow counts as a red, not as a second yellow (Opta's convention; checked against every 2026/27 match with a red card between mid-October and mid-December: all 17 reds agree with the events feed).

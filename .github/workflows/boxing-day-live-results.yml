@@ -1,16 +1,10 @@
 name: Boxing Day live results
 
+# Manual fallback only. The home Pi's cron runs this every 10 minutes on Dec 26
+# (boxing-day/scripts/live_results.sh): GitHub never started the schedule that
+# used to be here on Dec 26 2026.
 on:
-  schedule:
-    # every 10 minutes, 11:00-23:59 UTC (UK time in December) on Dec 26 - off
-    # the top of the hour, since GitHub delays scheduled runs most at :00.
-    # If the round's date is ever changed (ROUND_DATE in fetch_boxing_day.py),
-    # change the day here too.
-    # The Overview's countdown (updateTimer in boxing-day/index.html) assumes these
-    # times - change it too if they change.
-    - cron: "7-59/10 11-23 26 12 *"
-    # (the first run after the last match makes the result final; later runs change nothing)
-  workflow_dispatch:          # manual runs from the Actions tab, e.g. to refresh right now
+  workflow_dispatch:          # run from the Actions tab, e.g. if the Pi is down
 
 permissions:
   contents: write
