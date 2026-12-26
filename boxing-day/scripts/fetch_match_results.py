@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fill in a season's results live: data/results.csv, data/player-points.csv,
-the scores in data/matches.csv, and data/live.json - safe to re-run as often
+the scores, shots and passes in data/matches.csv, and data/live.json - safe to re-run as often
 as you like, before, during and after the matches.
 
 Every run recomputes everything from scratch from the two public APIs and
@@ -333,9 +333,15 @@ def main():
                   replace_season_rows(rows, season, lambda r: False, point_rows))
 
     by_id = {m["id"]: m for m in played}
+    # each match's shots and passes (both teams): shown next to the "most
+    # shots" / "most passes" bets on the site, not scored from here
+    match_header = match_header + [c for c in ("shots", "passes") if c not in match_header]
     for r in all_match_rows:
+        r.setdefault("shots", "")
+        r.setdefault("passes", "")
         if r["season"] == season and r["match_id"] in by_id:
             r["home_score"], r["away_score"] = by_id[r["match_id"]]["home_goals"], by_id[r["match_id"]]["away_goals"]
+            r["shots"], r["passes"] = int(by_id[r["match_id"]]["shots"]), int(by_id[r["match_id"]]["passes"])
     write_csv(DATA / "matches.csv", match_header, all_match_rows)
 
     # every match over, by both sources (no FPL data for a past season: the feed alone)

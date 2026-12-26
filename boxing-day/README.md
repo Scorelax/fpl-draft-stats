@@ -219,7 +219,7 @@ The archive job needs no change: it runs every morning Dec 27-31 and only closes
 
 ## Live results
 
-`scripts/fetch_match_results.py` fills in `results.csv` (every category except `var_omgjoringer`), `player-points.csv`, the scores in `matches.csv`, and `live.json`. Each run recomputes everything from scratch for the season in `current-season.txt` and overwrites the rows it owns, so a provisional mid-match value is simply replaced by the next run's. Only matches that have kicked off count; before the first kickoff it changes nothing. 
+`scripts/fetch_match_results.py` fills in `results.csv` (every category except `var_omgjoringer`), `player-points.csv`, the scores and each match's `shots` and `passes` (both teams together, shown next to those two bets on the site) in `matches.csv`, and `live.json`. Each run recomputes everything from scratch for the season in `current-season.txt` and overwrites the rows it owns, so a provisional mid-match value is simply replaced by the next run's. Only matches that have kicked off count; before the first kickoff it changes nothing. 
 
 **Cron on the home Pi** runs it every 10 minutes on the day, through `scripts/live_results.sh`, which also commits and pushes. GitHub's own schedule did this job at first, but on Dec 26 2026 it never started. The crontab lines (Oslo time, 12:07-00:57, i.e. 11:07-23:57 UTC - the countdown on Overview assumes these times):
 

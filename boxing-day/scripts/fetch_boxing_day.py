@@ -121,9 +121,10 @@ def main():
     difficulty = fixture_difficulty(day)
     for r in match_rows:
         r.extend(difficulty.get((r[4], r[7]), ("", "")))
+        r.extend(("", ""))   # shots, passes: filled in live by fetch_match_results.py
     match_header = ["season", "match_id", "home_team", "home_team_id", "home_abbr",
                      "away_team", "away_team_id", "away_abbr", "kickoff", "home_score", "away_score",
-                     "home_difficulty", "away_difficulty"]
+                     "home_difficulty", "away_difficulty", "shots", "passes"]
     replace_season_block(DATA / "matches.csv", match_header, season, match_rows)
     print(f"{season}: wrote {len(match_rows)} fixture(s), {len(playing_team_abbrs)} clubs playing.")
 

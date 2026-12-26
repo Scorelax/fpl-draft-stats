@@ -67,6 +67,8 @@
   .pts{font-size:11px;font-weight:800;margin-left:5px}
   .tag.live{color:#ff6b6b;border-color:rgba(255,107,107,.45);margin-left:5px}
   td.res{font-weight:700;color:var(--gold)}
+  .cnt{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap}
+  .res .cnt,.bres .cnt{color:inherit}
   .pts.win{color:var(--mint)}
   .pts.zero{color:var(--muted)}
 
@@ -513,13 +515,23 @@ function scoreMatch(pred,actual){
       }};
     });
 
+    // the bets on a match's shots/passes also show that match's running count
+    const STAT_BY_CAT={kamp_flest_skudd:"shots",kamp_flest_pasninger:"passes"};
+    const matchCount=(id,stat)=>{
+      const m=seasonMatches.find(x=>x.match_id===id);
+      if(m&&m[stat])return` <span class="cnt">${esc(m[stat])} ${stat}</span>`;
+      const st=seasonLive&&seasonLive.matches[id];
+      return st&&st.status==="U"?` <span class="cnt">not started</span>`:"";
+    };
+
     const otherCats=categories.filter(c=>c.id!=="kamper"&&c.id!=="fpl_score"&&inSeason(c,season));
     const catLines=otherCats.map(c=>{
       const actual=resultRow(c.id);
       const pts=+c.points;
       const answers=actual&&actual.answer?actual.answer.split("|"):[];
-      const fmt=a=>c.type==="match_pick"?matchLabel(a):c.type==="player_pick"?playerLabel(a):c.type==="team_pick"?teamLabel(a):esc(a);
-      return{id:c.id,label:c.label_en,result:answers.map(fmt).join(" / "),cell:n=>{
+      const stat=STAT_BY_CAT[c.id];
+      const fmt=a=>c.type==="match_pick"?matchLabel(a)+(stat?matchCount(a,stat):""):c.type==="player_pick"?playerLabel(a):c.type==="team_pick"?teamLabel(a):esc(a);
+      return{id:c.id,label:c.label_en,stat,result:answers.map(fmt).join(" / "),cell:n=>{
         const sub=find(byPlayer[n],c.id);
         if(!sub)return{text:"–",pts:null};
         const text=fmt(sub.answer);
@@ -600,7 +612,7 @@ function scoreMatch(pred,actual){
     const breakdownRows=allLines.map(l=>{
       const cells=names.map(n=>{
         const c=l.cell(n);
-        const badge=c.pts===null?"":` <span class="pts ${c.pts>0?'win':'zero'}">${c.pts>0?'+':''}${c.pts}</span>`;
+        const badge=c.pts===null?"":` <span class="pts ${c.pts>0?'win':'zero'}">${c.pts>0?'+':''}${c.pts}${l.stat?" pts":""}</span>`;
         return `<td>${c.text}${badge}</td>`;
       }).join("");
       return `<tr><td>${l.label}</td><td class="res">${l.result||"–"}</td>${cells}</tr>`;
@@ -632,7 +644,7 @@ function scoreMatch(pred,actual){
       <div class="bhead"><span>${l.label}</span><span class="bres">${l.result||"–"}</span></div>
       <div class="bgrid">${names.map(n=>{
         const c=l.cell(n);
-        const badge=c.pts===null?"":` <span class="pts ${c.pts>0?'win':'zero'}">${c.pts>0?'+':''}${c.pts}</span>`;
+        const badge=c.pts===null?"":` <span class="pts ${c.pts>0?'win':'zero'}">${c.pts>0?'+':''}${c.pts}${l.stat?" pts":""}</span>`;
         return `<div><div class="bname">${esc(n)}</div><div class="bans">${c.text}${badge}</div></div>`;
       }).join("")}</div></div>`).join("");
 
