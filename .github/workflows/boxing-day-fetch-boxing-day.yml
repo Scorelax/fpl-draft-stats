@@ -1,16 +1,17 @@
 name: Fetch Boxing Day fixtures + eligible players
 
+# Manual fallback only. The home Pi's cron runs this on Dec 25, and the
+# players-only refresh on the morning of Dec 26 (boxing-day/scripts/fetch_fixtures.sh).
 on:
-  schedule:
-    - cron: "0 6 25 12 *"   # 06:00 UTC on Dec 25 every year - the day before Boxing Day
-    # 09:05 UTC (10:05 Norwegian time) on Dec 26: players' FPL points and injury
-    # status only, fresh for the morning the form is filled in (PLAYERS_ONLY below)
-    - cron: "5 9 26 12 *"
-  workflow_dispatch:          # manual runs from the Actions tab, e.g. for testing
+  workflow_dispatch:          # run from the Actions tab, e.g. if the Pi is down
     inputs:
       year:
         description: "Override year (for testing only - leave blank to use the current year)"
         required: false
+      players_only:
+        description: "Only refresh the players' points and injuries (the Dec 26 morning run)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -32,7 +33,7 @@ jobs:
       - name: Fetch fixtures + eligible players
         env:
           BOXING_DAY_YEAR: ${{ github.event.inputs.year }}
-          PLAYERS_ONLY: ${{ github.event.schedule == '5 9 26 12 *' && '1' || '' }}
+          PLAYERS_ONLY: ${{ inputs.players_only && '1' || '' }}
         run: python scripts/fetch_boxing_day.py
 
       - name: Commit and push if changed
