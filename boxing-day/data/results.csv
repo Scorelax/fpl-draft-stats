@@ -59,17 +59,17 @@ season,category_id,ref_id,answer
 2026/27,kamper,129087,0-3
 2026/27,kamper,129089,0-0
 2026/27,kamper,129092,1-0
-2026/27,gule_kort,,15
+2026/27,gule_kort,,19
 2026/27,rode_kort,,0
 2026/27,straffer,,0
-2026/27,lag_flest_gule,,Aston Villa
-2026/27,kamp_flest_kort,,129083
+2026/27,lag_flest_gule,,Aston Villa|Brighton & Hove Albion
+2026/27,kamp_flest_kort,,129083|129087
 2026/27,lag_flest_scoringer,,Brighton & Hove Albion
 2026/27,kamp_flest_scoringer,,129087
 2026/27,clean_sheets,,6
 2026/27,totalt_mal,,8
 2026/27,kamp_flest_skudd,,129083
 2026/27,kamp_flest_pasninger,,129083
-2026/27,hoyeste_ballbesittelse,,63
+2026/27,hoyeste_ballbesittelse,,64
 2026/27,spiller_mest_fpl,,123
 2026/27,keeper_flest_saves,,385
