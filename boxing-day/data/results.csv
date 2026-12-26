@@ -60,7 +60,7 @@ season,category_id,ref_id,answer
 2026/27,kamper,129089,0-0
 2026/27,kamper,129092,1-0
 2026/27,kamper,129088,1-1
-2026/27,kamper,129091,0-0
+2026/27,kamper,129091,0-1
 2026/27,gule_kort,,25
 2026/27,rode_kort,,0
 2026/27,straffer,,0
@@ -68,8 +68,8 @@ season,category_id,ref_id,answer
 2026/27,kamp_flest_kort,,129087
 2026/27,lag_flest_scoringer,,Brighton & Hove Albion
 2026/27,kamp_flest_scoringer,,129087
-2026/27,clean_sheets,,8
-2026/27,totalt_mal,,11
+2026/27,clean_sheets,,7
+2026/27,totalt_mal,,12
 2026/27,kamp_flest_skudd,,129088
 2026/27,kamp_flest_pasninger,,129083
 2026/27,hoyeste_ballbesittelse,,68
