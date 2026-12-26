@@ -27,7 +27,7 @@ season,match_id,home_team,home_team_id,home_abbr,away_team,away_team_id,away_abb
 2022/23,2022_AVL_LIV,Aston Villa,2,AVL,Liverpool,10,LIV,"Mon 26 Dec 2022, 15:00 GMT",1,3,,
 2022/23,2022_ARS_WHU,Arsenal,1,ARS,West Ham United,25,WHU,"Mon 26 Dec 2022, 15:00 GMT",3,1,,
 2026/27,129083,Aston Villa,2,AVL,Leeds United,9,LEE,"Sat 26 Dec 2026, 12:30 GMT",2,0,3,3
-2026/27,129086,Everton,7,EVE,Sunderland,29,SUN,"Sat 26 Dec 2026, 15:00 GMT",0,0,2,3
+2026/27,129086,Everton,7,EVE,Sunderland,29,SUN,"Sat 26 Dec 2026, 15:00 GMT",0,1,2,3
 2026/27,129087,Fulham,34,FUL,Brighton & Hove Albion,131,BHA,"Sat 26 Dec 2026, 15:00 GMT",0,1,4,2
 2026/27,129089,Ipswich Town,8,IPS,Brentford,130,BRE,"Sat 26 Dec 2026, 15:00 GMT",0,0,3,2
 2026/27,129092,Tottenham Hotspur,21,TOT,Bournemouth,127,BOU,"Sat 26 Dec 2026, 15:00 GMT",1,0,3,3
