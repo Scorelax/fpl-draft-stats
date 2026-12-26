@@ -58,7 +58,7 @@ season,category_id,ref_id,answer
 2026/27,kamper,129086,0-0
 2026/27,kamper,129087,0-1
 2026/27,kamper,129089,0-0
-2026/27,kamper,129092,0-0
+2026/27,kamper,129092,1-0
 2026/27,gule_kort,,6
 2026/27,rode_kort,,0
 2026/27,straffer,,0
@@ -66,10 +66,10 @@ season,category_id,ref_id,answer
 2026/27,kamp_flest_kort,,129083
 2026/27,lag_flest_scoringer,,Aston Villa
 2026/27,kamp_flest_scoringer,,129083
-2026/27,clean_sheets,,8
-2026/27,totalt_mal,,3
+2026/27,clean_sheets,,7
+2026/27,totalt_mal,,4
 2026/27,kamp_flest_skudd,,129083
 2026/27,kamp_flest_pasninger,,129083
-2026/27,hoyeste_ballbesittelse,,77
+2026/27,hoyeste_ballbesittelse,,67
 2026/27,spiller_mest_fpl,,166
 2026/27,keeper_flest_saves,,385
